@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/Elementos de la solución/">
+    <File Path=".gitignore" />
+  </Folder>
+  <Project Path="PitStop.API/PitStop.API.csproj" Id="7b1860b3-f442-49a9-bd64-9f1694bd2ca4" />
+  <Project Path="PitStop.Datos/PitStop.Datos.csproj" />
+  <Project Path="PitStop.Entidades/PitStop.Entidades.csproj" />
+  <Project Path="PitStop.LogicaNegocio/PitStop.LogicaNegocio.csproj" />
+</Solution>

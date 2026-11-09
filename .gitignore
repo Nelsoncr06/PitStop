@@ -1,0 +1,79 @@
+# PitStop - Visual Studio, .NET y SQL Server
+# Guardar este archivo en la misma carpeta que PitStop.sln o PitStop.slnx.
+
+# Compilacion y paquetes restaurables
+[Bb]in/
+[Oo]bj/
+[Aa]rtifacts/
+[Pp]ublish/
+[Pp]ackages/
+*.nupkg
+*.snupkg
+
+# Estado local de Visual Studio y otros editores
+.vs/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.VC.db
+*.VC.VC.opendb
+
+# Pruebas, cobertura y registros generados
+[Tt]est[Rr]esults/
+coverage/
+coveragereport/
+*.coverage
+*.coveragexml
+coverage.cobertura.xml
+coverage.opencover.xml
+*.trx
+*.log
+
+# Secretos locales: conservar ejemplos sin credenciales
+secrets.json
+.env
+.env.*
+!.env.example
+!.env.sample
+appsettings.Local.json
+appsettings.*.Local.json
+*.publishsettings
+*.pubxml
+*.pubxml.user
+
+# Certificados con clave privada y llaves
+*.pfx
+*.p12
+*.key
+
+# Archivos fisicos, respaldos y volcados locales de SQL Server
+*.mdf
+*.ndf
+*.ldf
+*.bak
+*.trn
+*.bacpac
+*.dacpac
+*.dmp
+
+# Entornos locales de Postman (pueden contener tokens)
+*.postman_environment.json
+
+# Archivos temporales y del sistema operativo
+*.tmp
+*.temp
+*.swp
+*.swo
+~$*
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Se conservan: .sln/.slnx, .csproj, codigo, migraciones y snapshots,
+# scripts .sql, docs, evidencias revisadas y colecciones Postman sin secretos.
+# appsettings.json, appsettings.Development.json y launchSettings.json
+# se versionan UNICAMENTE despues de revisar que no contienen secretos.
+
+
