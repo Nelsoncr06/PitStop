@@ -4,6 +4,8 @@ using PitStop.Datos.Contexto;
 using PitStop.Datos.Inicializacion;
 using PitStop.Entidades.Modelos;
 using PitStop.LogicaNegocio.Seguridad;
+using PitStop.Datos.Repositorios;
+using PitStop.API.Seguridad;
 
 // Retirar nuestras opciones antes de que ASP.NET Core procese sus argumentos.
 const string opcionInicializacion = "--inicializar-datos";
@@ -68,6 +70,22 @@ builder.Services
     .AddRoles<IdentityRole<int>>()
     .AddEntityFrameworkStores<PitStopDbContext>()
     .AddPasswordValidator<ValidadorContrasena>();
+
+// Reloj sustituible para probar la expiración de las sesiones.
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+
+// Persistencia y reglas de sesiones.
+builder.Services.AddScoped<ISesionesRepositorio, SesionesRepositorio>();
+builder.Services.AddScoped<IServicioSesiones, ServicioSesiones>();
+
+builder.Services
+    .AddOptions<OpcionesJwt>()
+    .Bind(builder.Configuration.GetSection(OpcionesJwt.Seccion))
+    .ValidateDataAnnotations()
+    .Validate(
+        opciones => opciones.TieneClaveValida(),
+        "Jwt:ClaveBase64 debe contener una clave Base64 de al menos 32 bytes.")
+    .ValidateOnStart();
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();

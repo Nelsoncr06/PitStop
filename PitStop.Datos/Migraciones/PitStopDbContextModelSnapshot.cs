@@ -733,6 +733,30 @@ namespace PitStop.Datos.Migraciones
                         });
                 });
 
+            modelBuilder.Entity("PitStop.Entidades.Modelos.SesionUsuario", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("FechaCreacionUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaRevocacionUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UltimaActividadUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("SesionesUsuario", (string)null);
+                });
+
             modelBuilder.Entity("PitStop.Entidades.Modelos.TipoServicio", b =>
                 {
                     b.Property<int>("Id")
@@ -1125,6 +1149,15 @@ namespace PitStop.Datos.Migraciones
                     b.HasOne("PitStop.Entidades.Modelos.Usuario", null)
                         .WithMany()
                         .HasForeignKey("RegistradoPorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PitStop.Entidades.Modelos.SesionUsuario", b =>
+                {
+                    b.HasOne("PitStop.Entidades.Modelos.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
