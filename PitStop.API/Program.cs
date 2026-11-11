@@ -5,7 +5,9 @@ using PitStop.Datos.Inicializacion;
 using PitStop.Entidades.Modelos;
 using PitStop.LogicaNegocio.Seguridad;
 using PitStop.Datos.Repositorios;
+using PitStop.LogicaNegocio.Usuarios;
 using PitStop.API.Seguridad;
+using PitStop.API.Administracion;
 
 // Retirar nuestras opciones antes de que ASP.NET Core procese sus argumentos.
 const string opcionInicializacion = "--inicializar-datos";
@@ -69,7 +71,8 @@ builder.Services
     })
     .AddRoles<IdentityRole<int>>()
     .AddEntityFrameworkStores<PitStopDbContext>()
-    .AddPasswordValidator<ValidadorContrasena>();
+    .AddPasswordValidator<ValidadorContrasena>()
+    .AddDefaultTokenProviders();
 
 // Reloj sustituible para probar la expiración de las sesiones.
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
@@ -87,8 +90,23 @@ builder.Services
         "Jwt:ClaveBase64 debe contener una clave Base64 de al menos 32 bytes.")
     .ValidateOnStart();
 
+builder.Services.AddScoped<IEmisorToken, EmisorTokenJwt>(); //token JWT para la autenticación de PitStop
+
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(RegistroM1.DocumentarSeguridadM1);
+// Agregar el servicio de autenticación para inyectarlo en AuthController.
+builder.Services.AddScoped<IServicioAutenticacion, ServicioAutenticacion>();
+builder.Services.AgregarSeguridadJwt(); //configuración de seguridad JWT para la autenticación de PitStop
+builder.Services.AddScoped<IServicioRenovacionSesion, ServicioRenovacionSesion>();//servicio de renovación de sesión para la autenticación de PitStop
+
+builder.Services.AddScoped<IUsuariosConsultaRepositorio, UsuariosConsultaRepositorio>();//servicio de consulta de usuarios para la autenticación de PitStop
+builder.Services.AddScoped<IServicioUsuariosConsulta, ServicioUsuariosConsulta>();//servicio de consulta de usuarios para la autenticación de PitStop
+
+builder.Services.AddScoped<IUsuariosCreacionRepositorio, UsuariosCreacionRepositorio>();//servicio de creación de usuarios para la autenticación de PitStop
+builder.Services.AddScoped<IServicioCreacionUsuarios, ServicioCreacionUsuarios>();
+
+// Registrar la administración de M1 después de los servicios anteriores.
+builder.Services.AgregarAdministracionM1();
 
 await using var app = builder.Build();
 
@@ -157,13 +175,18 @@ if (inicializarDatos || crearAdministrador || crearCuentasDemo)
     return;
 }
 
+app.UseHttpsRedirection();
+
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
+    app.UseSwaggerUI(opciones =>
+        opciones.SwaggerEndpoint("/openapi/v1.json", "PitStop v1"));
 }
 
-app.UseHttpsRedirection();
+app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapControllers();
 
 await app.RunAsync();
