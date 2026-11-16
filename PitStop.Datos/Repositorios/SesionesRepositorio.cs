@@ -7,6 +7,8 @@ using PitStop.Datos.Contexto;
 using PitStop.Entidades.Modelos;
 
 namespace PitStop.Datos.Repositorios
+// clase de repositorio para la gestión de sesiones de usuario, implementa ISesionesRepositorio
+//realiza operaciones de gestión de sesiones de usuario en la base de datos utilizando Entity Framework Core
 {
     public class SesionesRepositorio : ISesionesRepositorio
     {

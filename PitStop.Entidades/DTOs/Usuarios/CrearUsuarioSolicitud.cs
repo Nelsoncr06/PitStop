@@ -3,6 +3,8 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 
 namespace PitStop.Entidades.DTOs.Usuarios
+// DTO para la creación de un usuario en PitStop.
+// Contiene validaciones de datos para el nombre, correo, rol y contraseña.
 {
     public sealed class CrearUsuarioSolicitud : IValidatableObject
     {

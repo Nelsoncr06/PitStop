@@ -8,6 +8,8 @@ using PitStop.Entidades.DTOs.Administracion;
 using PitStop.Entidades.DTOs.Usuarios;
 
 namespace PitStop.LogicaNegocio.Administracion;
+// Servicio de administración de usuarios y configuración del taller.
+// Implementa la lógica de negocio del modulo 1.
 
 public sealed class ServicioAdministracion(IAdministracionUsuariosRepositorio usuarios,
     IConfiguracionTallerRepositorio configuracion)

@@ -8,6 +8,8 @@ using PitStop.Datos.Contexto;
 using PitStop.Entidades.DTOs.Usuarios;
 
 namespace PitStop.Datos.Repositorios
+// clase de repositorio para la consulta de usuarios, implementa IUsuariosConsultaRepositorio
+//realiza operaciones de consulta de usuarios en la base de datos utilizando Entity Framework Core
 {
     public sealed class UsuariosConsultaRepositorio : IUsuariosConsultaRepositorio
     {

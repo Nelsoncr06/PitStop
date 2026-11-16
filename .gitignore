@@ -14,6 +14,7 @@
 .vs/
 .idea/
 *.suo
+*.rsuser
 *.user
 *.userosscache
 *.sln.docstates
@@ -30,6 +31,10 @@ coverage.cobertura.xml
 coverage.opencover.xml
 *.trx
 *.log
+
+# Carpetas generadas por las ejecuciones de cobertura de PitStop
+/Evidencias/Cobertura_*/
+# Conservar cobertura/Servicios.runsettings y evidencias revisadas en docs/.
 
 # Secretos locales: conservar ejemplos sin credenciales
 secrets.json
@@ -60,6 +65,8 @@ appsettings.*.Local.json
 
 # Entornos locales de Postman (pueden contener tokens)
 *.postman_environment.json
+*.postman_globals.json
+!*.example.postman_environment.json
 
 # Archivos temporales y del sistema operativo
 *.tmp
@@ -74,6 +81,5 @@ Desktop.ini
 # Se conservan: .sln/.slnx, .csproj, codigo, migraciones y snapshots,
 # scripts .sql, docs, evidencias revisadas y colecciones Postman sin secretos.
 # appsettings.json, appsettings.Development.json y launchSettings.json
-# se versionan UNICAMENTE despues de revisar que no contienen secretos.
 
 

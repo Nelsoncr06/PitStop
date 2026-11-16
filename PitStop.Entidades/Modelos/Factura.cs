@@ -1,4 +1,4 @@
-﻿namespace PitStop.Entidades.Modelos
+namespace PitStop.Entidades.Modelos
 {
     public class Factura
     {
@@ -25,5 +25,10 @@
         public string? MotivoAnulacion { get; set; }
 
         public int EmitidaPorId { get; set; }
+
+        public string? DatosEmisionJson { get; set; }
+        public byte[]? PdfOriginal { get; set; }
+        public int? FacturaSustituidaId { get; set; }
+        public int? PagoReconocidoId { get; set; }
     }
 }

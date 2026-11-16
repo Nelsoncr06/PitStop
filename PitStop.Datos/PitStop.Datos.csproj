@@ -16,8 +16,4 @@
     <ProjectReference Include="..\PitStop.Entidades\PitStop.Entidades.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Inicializacion\" />
-  </ItemGroup>
-
 </Project>

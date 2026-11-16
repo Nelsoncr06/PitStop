@@ -124,6 +124,7 @@ public sealed class EntornoM1Sql : IDisposable
         private readonly Dictionary<string, string?> _ajustes = new()
         {
             ["ConnectionStrings:PitStopConnection"] = conexion,
+            ["Facturacion:ProcesarCorreos"] = "false",
             ["Jwt:Emisor"] = "PitStop.Test", ["Jwt:Destinatario"] = "PitStop.API.Test",
             ["Jwt:MinutosValidez"] = "60",
             ["Jwt:ClaveBase64"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64))

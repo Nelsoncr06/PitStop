@@ -5,6 +5,8 @@ using System.Net.Mail;
 using System.Text.Json.Serialization;
 
 namespace PitStop.Entidades.DTOs.Administracion;
+// Solo se construye con mensajes destinados al cliente, nunca con mensajes de SQL o Identity.
+// Se usa para devolver errores de validación de parámetros de administración.
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed class ParametrosSmtp : IValidatableObject

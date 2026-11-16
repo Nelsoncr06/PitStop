@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PitStop.Datos.Contexto;
 using PitStop.Datos.Inicializacion;
@@ -8,6 +8,11 @@ using PitStop.Datos.Repositorios;
 using PitStop.LogicaNegocio.Usuarios;
 using PitStop.API.Seguridad;
 using PitStop.API.Administracion;
+using PitStop.LogicaNegocio.Clientes;
+using PitStop.LogicaNegocio.Vehiculos;
+using PitStop.LogicaNegocio.Catalogos;
+using PitStop.LogicaNegocio.Ordenes;
+
 
 // Retirar nuestras opciones antes de que ASP.NET Core procese sus argumentos.
 const string opcionInicializacion = "--inicializar-datos";
@@ -107,6 +112,37 @@ builder.Services.AddScoped<IServicioCreacionUsuarios, ServicioCreacionUsuarios>(
 
 // Registrar la administración de M1 después de los servicios anteriores.
 builder.Services.AgregarAdministracionM1();
+
+builder.Services.AddScoped<IClientesCreacionRepositorio, ClientesCreacionRepositorio>();//servicio de creación de clientes para la autenticación de PitStop
+builder.Services.AddScoped<IServicioCreacionClientes, ServicioCreacionClientes>();
+
+builder.Services.AddScoped<IClientesConsultaRepositorio, ClientesConsultaRepositorio>();//servicio de consulta de clientes para la autenticación de PitStop
+builder.Services.AddScoped<IServicioConsultaClientes, ServicioConsultaClientes>();
+builder.Services.AddScoped<IClientesEdicionRepositorio, ClientesEdicionRepositorio>();
+builder.Services.AddScoped<IServicioEdicionClientes, ServicioEdicionClientes>();//servicio de edición de clientes para la autenticación de PitStop
+
+builder.Services.AddScoped<IVehiculosRepositorio, VehiculosRepositorio>();
+builder.Services.AddScoped<IServicioVehiculos, ServicioVehiculos>();//servicio de vehículos para la autenticación de PitStop
+
+builder.Services.AddScoped<ICatalogosRepositorio, CatalogosRepositorio>();//servicio de catálogos para la autenticación de PitStop
+builder.Services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
+
+builder.Services.AddScoped<IOrdenesRepositorio, OrdenesRepositorio>();
+builder.Services.AddScoped<IServicioOrdenes, ServicioOrdenes>();
+
+builder.Services.AddScoped<PitStop.Datos.Repositorios.AlertasRepositorio>(); //servicio de alertas para la autenticación de PitStop
+builder.Services.AddScoped<PitStop.LogicaNegocio.Mantenimiento.ServicioAlertas>();
+builder.Services.AddHostedService<PitStop.API.Mantenimiento.CalculoDiarioAlertas>();//servicio de cálculo diario de alertas para la autenticación de PitStop
+
+builder.Services.AddScoped<PitStop.Datos.Repositorios.FacturasRepositorio>();//servicio de facturas para la autenticación de PitStop
+builder.Services.AddScoped<PitStop.LogicaNegocio.Facturacion.ServicioFacturacion>();
+builder.Services.AddScoped<PitStop.API.Facturacion.CorreoFacturas>();
+builder.Services.AddHostedService<PitStop.API.Facturacion.ProcesadorCorreoFacturas>();//funcionalidad de facturación para la autenticación de PitStop
+
+builder.Services.AddScoped<PitStop.Datos.Repositorios.ReportesRepositorio>();//acceso a datos de reportes
+builder.Services.AddScoped<PitStop.LogicaNegocio.Reportes.ServicioReportes>();//reportes básicos del taller (M8)
+
+builder.Services.AddScoped<PitStop.LogicaNegocio.Usuarios.ServicioMecanicosConsulta>();//servicio de consulta de mecánicos para la autenticación de PitStop
 
 await using var app = builder.Build();
 

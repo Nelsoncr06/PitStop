@@ -417,6 +417,10 @@ namespace PitStop.Datos.Migraciones
                     b.Property<int>("ClienteId")
                         .HasColumnType("int");
 
+                    b.Property<string>("DatosEmisionJson")
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(max)");
+
                     b.Property<int>("EmitidaPorId")
                         .HasColumnType("int");
 
@@ -425,6 +429,9 @@ namespace PitStop.Datos.Migraciones
                         .HasMaxLength(20)
                         .IsUnicode(false)
                         .HasColumnType("varchar(20)");
+
+                    b.Property<int?>("FacturaSustituidaId")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("FechaEmision")
                         .HasColumnType("datetime2");
@@ -446,6 +453,12 @@ namespace PitStop.Datos.Migraciones
                     b.Property<int>("OrdenId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("PagoReconocidoId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("PdfOriginal")
+                        .HasColumnType("varbinary(max)");
+
                     b.Property<decimal>("PorcentajeIva")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
@@ -464,12 +477,18 @@ namespace PitStop.Datos.Migraciones
 
                     b.HasIndex("EmitidaPorId");
 
+                    b.HasIndex("FacturaSustituidaId")
+                        .IsUnique()
+                        .HasFilter("[FacturaSustituidaId] IS NOT NULL");
+
                     b.HasIndex("Numero")
                         .IsUnique();
 
                     b.HasIndex("OrdenId")
                         .IsUnique()
                         .HasFilter("[Estado] <> 'Anulada'");
+
+                    b.HasIndex("PagoReconocidoId");
 
                     b.ToTable("Facturas", null, t =>
                         {
@@ -1058,11 +1077,21 @@ namespace PitStop.Datos.Migraciones
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("PitStop.Entidades.Modelos.Factura", null)
+                        .WithMany()
+                        .HasForeignKey("FacturaSustituidaId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("PitStop.Entidades.Modelos.OrdenTrabajo", null)
                         .WithMany()
                         .HasForeignKey("OrdenId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("PitStop.Entidades.Modelos.Pago", null)
+                        .WithMany()
+                        .HasForeignKey("PagoReconocidoId")
+                        .OnDelete(DeleteBehavior.NoAction);
                 });
 
             modelBuilder.Entity("PitStop.Entidades.Modelos.FacturaDetalle", b =>

@@ -11,4 +11,8 @@
     <ProjectReference Include="..\PitStop.Entidades\PitStop.Entidades.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
+  </ItemGroup>
+
 </Project>
