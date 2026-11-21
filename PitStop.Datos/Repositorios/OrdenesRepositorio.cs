@@ -13,17 +13,27 @@ using PitStop.Entidades.DTOs.Ordenes;
 using PitStop.Entidades.DTOs.Usuarios;
 using PitStop.Entidades.Modelos;
 
+// Gestiona las órdenes de trabajo y sus consultas.
 namespace PitStop.Datos.Repositorios;
 
 public sealed class OrdenesRepositorio(PitStopDbContext db, IUsuariosConsultaRepositorio usuarios,
     IClientesConsultaRepositorio clientes, IVehiculosRepositorio vehiculos,
     ICatalogosRepositorio catalogos, TimeProvider reloj) : IOrdenesRepositorio
 {
+    // Proyecta la orden con la placa y los nombres del cliente y del mecánico.
     private Expression<Func<OrdenTrabajo, OrdenConsulta>> Campos => o => new OrdenConsulta
     {
-        Id = o.Id, Numero = o.Numero, VehiculoId = o.VehiculoId, ClienteId = o.ClienteId,
-        MecanicoId = o.MecanicoId, CreadaPorId = o.CreadaPorId, Estado = o.Estado, KmIngreso = o.KmIngreso,
-        Motivo = o.Motivo, ObservacionesDiagnostico = o.ObservacionesDiagnostico, MotivoCancelacion = o.MotivoCancelacion,
+        Id = o.Id,
+        Numero = o.Numero,
+        VehiculoId = o.VehiculoId,
+        ClienteId = o.ClienteId,
+        MecanicoId = o.MecanicoId,
+        CreadaPorId = o.CreadaPorId,
+        Estado = o.Estado,
+        KmIngreso = o.KmIngreso,
+        Motivo = o.Motivo,
+        ObservacionesDiagnostico = o.ObservacionesDiagnostico,
+        MotivoCancelacion = o.MotivoCancelacion,
         FechaCreacion = DateTime.SpecifyKind(o.FechaCreacion, DateTimeKind.Utc),
         FechaEntrega = o.FechaEntrega.HasValue ? DateTime.SpecifyKind(o.FechaEntrega.Value, DateTimeKind.Utc) : null,
         Placa = db.Vehiculos.Where(v => v.Id == o.VehiculoId).Select(v => v.Placa).FirstOrDefault() ?? string.Empty,
@@ -31,6 +41,7 @@ public sealed class OrdenesRepositorio(PitStopDbContext db, IUsuariosConsultaRep
         MecanicoNombre = db.Users.Where(u => u.Id == o.MecanicoId).Select(u => u.Nombre).FirstOrDefault()
     };
 
+    // Valida al cliente, el vehículo y el kilometraje antes de registrar la orden.
     public Task<OrdenConsulta> CrearAsync(CrearOrdenSolicitud s, int autorId, CancellationToken ct = default) =>
         EscribirAsync(autorId, s.MecanicoId, async autor =>
         {
@@ -48,9 +59,15 @@ public sealed class OrdenesRepositorio(PitStopDbContext db, IUsuariosConsultaRep
                 throw new ErrorOrdenes(MotivoErrorOrdenes.Conflicto, "El vehículo ya tiene la orden abierta " + abierta + ".");
             var orden = new OrdenTrabajo
             {
-                Numero = await SiguienteNumeroAsync(ct), ClienteId = cliente.Id, VehiculoId = vehiculo.Id,
-                MecanicoId = s.MecanicoId, CreadaPorId = autor.Id, Estado = ReglasOrdenes.Recibida,
-                Motivo = s.Motivo, KmIngreso = s.KmIngreso.Value, FechaCreacion = reloj.GetUtcNow().UtcDateTime
+                Numero = await SiguienteNumeroAsync(ct),
+                ClienteId = cliente.Id,
+                VehiculoId = vehiculo.Id,
+                MecanicoId = s.MecanicoId,
+                CreadaPorId = autor.Id,
+                Estado = ReglasOrdenes.Recibida,
+                Motivo = s.Motivo,
+                KmIngreso = s.KmIngreso.Value,
+                FechaCreacion = reloj.GetUtcNow().UtcDateTime
             };
             db.OrdenesTrabajo.Add(orden);
             await db.SaveChangesAsync(ct);
@@ -61,6 +78,7 @@ public sealed class OrdenesRepositorio(PitStopDbContext db, IUsuariosConsultaRep
             return orden.Id;
         }, ct);
 
+    // Asigna un mecánico activo y registra el cambio de asignación.
     public Task<OrdenConsulta> AsignarAsync(int id, AsignarMecanicoSolicitud s, int autorId, CancellationToken ct = default) =>
         EscribirAsync(autorId, s.MecanicoId, async autor =>
         {
@@ -76,6 +94,7 @@ public sealed class OrdenesRepositorio(PitStopDbContext db, IUsuariosConsultaRep
             return id;
         }, ct);
 
+    // Valida la transición y exige una factura vigente pagada para entregar la orden.
     public Task<OrdenConsulta> CambiarEstadoAsync(int id, CambiarEstadoOrdenSolicitud s, int autorId, CancellationToken ct = default) =>
         EscribirAsync(autorId, null, async autor =>
         {
@@ -120,6 +139,7 @@ public sealed class OrdenesRepositorio(PitStopDbContext db, IUsuariosConsultaRep
             return id;
         }, ct);
 
+    // Guarda las observaciones del diagnóstico y agrega los códigos OBD nuevos.
     public Task<OrdenConsulta> GuardarDiagnosticoAsync(int id, GuardarDiagnosticoSolicitud s, int autorId, CancellationToken ct = default) =>
         EscribirAsync(autorId, null, async autor =>
         {
@@ -138,6 +158,7 @@ public sealed class OrdenesRepositorio(PitStopDbContext db, IUsuariosConsultaRep
             return id;
         }, ct);
 
+    // Valida el tipo de servicio y los importes antes de agregar la línea.
     public Task<OrdenConsulta> CrearLineaAsync(int id, GuardarLineaOrdenSolicitud s, int autorId, CancellationToken ct = default) =>
         EscribirAsync(autorId, null, async autor =>
         {
@@ -151,6 +172,7 @@ public sealed class OrdenesRepositorio(PitStopDbContext db, IUsuariosConsultaRep
             return id;
         }, ct);
 
+    // Comprueba que la línea pertenezca a la orden antes de editarla.
     public Task<OrdenConsulta> EditarLineaAsync(int id, int lineaId, GuardarLineaOrdenSolicitud s, int autorId, CancellationToken ct = default) =>
         EscribirAsync(autorId, null, async autor =>
         {
@@ -169,6 +191,7 @@ public sealed class OrdenesRepositorio(PitStopDbContext db, IUsuariosConsultaRep
             return id;
         }, ct);
 
+    // Valida al autor y usa bloqueos para confirmar la escritura en una transacción.
     private async Task<OrdenConsulta> EscribirAsync(int autorId, int? cuentaAdicional, Func<UsuarioConsulta, Task<int>> cambiar, CancellationToken ct)
     {
         try
@@ -199,6 +222,7 @@ public sealed class OrdenesRepositorio(PitStopDbContext db, IUsuariosConsultaRep
         }
     }
 
+    // Carga la orden y comprueba que esté asignada al mecánico que la solicita.
     private async Task<OrdenTrabajo> CargarAsync(int id, UsuarioConsulta autor, CancellationToken ct)
     {
         var orden = await db.OrdenesTrabajo.SingleOrDefaultAsync(o => o.Id == id, ct)
@@ -209,12 +233,14 @@ public sealed class OrdenesRepositorio(PitStopDbContext db, IUsuariosConsultaRep
         return orden;
     }
 
+    // Bloquea la edición de órdenes cerradas o con factura emitida.
     private async Task ExigirEditableAsync(OrdenTrabajo orden, CancellationToken ct)
     {
         // RN-06: una factura emitida, incluso anulada, no desbloquea el contenido automáticamente.
         if (ReglasOrdenes.Cerrada(orden.Estado) || await db.Facturas.AnyAsync(f => f.OrdenId == orden.Id, ct))
             throw new ErrorOrdenes(MotivoErrorOrdenes.Conflicto, "La orden está cerrada o tiene una factura emitida; su contenido no se modifica.");
     }
+    // Comprueba los permisos técnicos y el estado de la orden antes de editar.
     private async Task<OrdenTrabajo> ExigirTrabajoAsync(int id, UsuarioConsulta autor, CancellationToken ct)
     {
         ExigirTecnico(autor);
@@ -234,17 +260,20 @@ public sealed class OrdenesRepositorio(PitStopDbContext db, IUsuariosConsultaRep
         if (autor.Rol is not ("Administrador" or "Mecánico"))
             throw new ErrorOrdenes(MotivoErrorOrdenes.SinPermiso, "Esta operación corresponde a Administración o al mecánico asignado.");
     }
+    // Comprueba que la cuenta esté activa y tenga el rol de Mecánico.
     private async Task ExigirMecanicoAsync(int id, CancellationToken ct)
     {
         var mecanico = await usuarios.ObtenerAsync(id, ct);
         if (mecanico is null || !mecanico.Activo || mecanico.Rol != "Mecánico")
             throw new ErrorOrdenes(MotivoErrorOrdenes.DatosInvalidos, "Selecciona un mecánico existente y activo.");
     }
+    // Verifica el tipo de servicio en el catálogo cuando cambia.
     private async Task ExigirTipoServicioAsync(int? nuevo, int? anterior, CancellationToken ct)
     {
         if (nuevo.HasValue && nuevo != anterior && await catalogos.ObtenerTipoAsync(nuevo.Value, ct) is null)
             throw new ErrorOrdenes(MotivoErrorOrdenes.DatosInvalidos, "Selecciona un tipo de servicio existente y activo.");
     }
+    // Comprueba que el subtotal con la línea propuesta pueda facturarse.
     private async Task ExigirImportesFacturablesAsync(int ordenId, CancellationToken ct,
         GuardarLineaOrdenSolicitud? propuesta = null, int? excluirLineaId = null,
         MotivoErrorOrdenes motivo = MotivoErrorOrdenes.DatosInvalidos)
@@ -278,9 +307,14 @@ public sealed class OrdenesRepositorio(PitStopDbContext db, IUsuariosConsultaRep
     }
     private void Registrar(int id, int autorId, string accion, string detalle) => db.Bitacoras.Add(new Bitacora
     {
-        UsuarioId = autorId, Entidad = "OrdenTrabajo", EntidadId = id, Accion = accion,
-        Detalle = detalle, Fecha = reloj.GetUtcNow().UtcDateTime
+        UsuarioId = autorId,
+        Entidad = "OrdenTrabajo",
+        EntidadId = id,
+        Accion = accion,
+        Detalle = detalle,
+        Fecha = reloj.GetUtcNow().UtcDateTime
     });
+    // Calcula el siguiente número consecutivo con el prefijo OT-.
     private async Task<string> SiguienteNumeroAsync(CancellationToken ct)
     {
         // EscribirAsync ya tomó el bloqueo exclusivo M3.Ordenes y la transacción.
@@ -294,6 +328,7 @@ public sealed class OrdenesRepositorio(PitStopDbContext db, IUsuariosConsultaRep
         return "OT-" + (maximo + 1).ToString("D6", CultureInfo.InvariantCulture);
     }
 
+    // Filtra las órdenes según el rol y la relación del usuario con cada orden.
     private IQueryable<OrdenTrabajo> Visibles(int usuarioId, string rol)
     {
         var q = db.OrdenesTrabajo.AsNoTracking();
@@ -312,6 +347,7 @@ public sealed class OrdenesRepositorio(PitStopDbContext db, IUsuariosConsultaRep
             _ => q.Where(o => false)
         };
     }
+    // Consulta una orden visible y carga sus líneas y códigos OBD.
     public Task<OrdenConsulta?> ObtenerAsync(int id, int usuarioId, string rol, CancellationToken ct = default) =>
         LeerAsync(() => ObtenerInternoAsync(id, usuarioId, rol, ct), ct);
 
@@ -328,20 +364,36 @@ public sealed class OrdenesRepositorio(PitStopDbContext db, IUsuariosConsultaRep
         if (ordenes.Length == 0) return;
         int[] ids = ordenes.Select(o => o.Id).ToArray();
         var lineas = await db.OrdenesDetalle.AsNoTracking().Where(l => ids.Contains(l.OrdenId)).OrderBy(l => l.Id)
-            .Select(l => new { l.OrdenId, Linea = new LineaOrdenConsulta
-            {
-                Id = l.Id, Tipo = l.Tipo, TipoServicioId = l.TipoServicioId,
-                Descripcion = l.Descripcion, Cantidad = l.Cantidad, PrecioUnitario = l.PrecioUnitario
-            } }).ToArrayAsync(ct);
+            .Select(l => new {
+                l.OrdenId,
+                Linea = new LineaOrdenConsulta
+                {
+                    Id = l.Id,
+                    Tipo = l.Tipo,
+                    TipoServicioId = l.TipoServicioId,
+                    Descripcion = l.Descripcion,
+                    Cantidad = l.Cantidad,
+                    PrecioUnitario = l.PrecioUnitario
+                }
+            }).ToArrayAsync(ct);
         var codigos = await (from vinculo in db.OrdenesCodigosOBD.AsNoTracking()
-            join c in db.CodigosOBD.AsNoTracking() on vinculo.CodigoObdId equals c.Id
-            where ids.Contains(vinculo.OrdenId)
-            orderby c.Codigo, c.Id
-            select new { vinculo.OrdenId, Codigo = new CodigoObdConsulta
-            {
-                Id = c.Id, Codigo = c.Codigo, Descripcion = c.Descripcion, Sistema = c.Sistema,
-                CausasProbables = c.CausasProbables, Gravedad = c.Gravedad, Activo = c.Activo
-            } }).ToArrayAsync(ct);
+                             join c in db.CodigosOBD.AsNoTracking() on vinculo.CodigoObdId equals c.Id
+                             where ids.Contains(vinculo.OrdenId)
+                             orderby c.Codigo, c.Id
+                             select new
+                             {
+                                 vinculo.OrdenId,
+                                 Codigo = new CodigoObdConsulta
+                                 {
+                                     Id = c.Id,
+                                     Codigo = c.Codigo,
+                                     Descripcion = c.Descripcion,
+                                     Sistema = c.Sistema,
+                                     CausasProbables = c.CausasProbables,
+                                     Gravedad = c.Gravedad,
+                                     Activo = c.Activo
+                                 }
+                             }).ToArrayAsync(ct);
         var lineasPorOrden = lineas.ToLookup(l => l.OrdenId, l => l.Linea);
         var codigosPorOrden = codigos.ToLookup(c => c.OrdenId, c => c.Codigo);
         foreach (var orden in ordenes)
@@ -351,6 +403,7 @@ public sealed class OrdenesRepositorio(PitStopDbContext db, IUsuariosConsultaRep
         }
     }
 
+    // Consulta el historial de órdenes entregadas del vehículo con filtros y paginación.
     public Task<PaginaHistorial> HistorialAsync(int vehiculoId, ConsultaHistorialSolicitud s, int usuarioId, string rol, CancellationToken ct = default) =>
         LeerAsync(async () =>
         {
@@ -380,11 +433,16 @@ public sealed class OrdenesRepositorio(PitStopDbContext db, IUsuariosConsultaRep
             }
             return new PaginaHistorial
             {
-                VehiculoId = vehiculoId, Elementos = filas, Pagina = s.Pagina, TamanoPagina = s.TamanoPagina,
-                TotalRegistros = total, TotalPaginas = (int)((total + (long)s.TamanoPagina - 1) / s.TamanoPagina)
+                VehiculoId = vehiculoId,
+                Elementos = filas,
+                Pagina = s.Pagina,
+                TamanoPagina = s.TamanoPagina,
+                TotalRegistros = total,
+                TotalPaginas = (int)((total + (long)s.TamanoPagina - 1) / s.TamanoPagina)
             };
         }, ct);
 
+    // Filtra y pagina las órdenes visibles, ordenadas por fecha de creación.
     public Task<PaginaOrdenes> ListarAsync(ConsultaOrdenesSolicitud s, int usuarioId, string rol, CancellationToken ct = default) =>
         LeerAsync(async () =>
         {
@@ -407,9 +465,16 @@ public sealed class OrdenesRepositorio(PitStopDbContext db, IUsuariosConsultaRep
             OrdenConsulta[] filas = Array.Empty<OrdenConsulta>();
             if (salto < total) filas = await q.OrderByDescending(o => o.FechaCreacion).ThenByDescending(o => o.Id)
                 .Skip((int)salto).Take(s.TamanoPagina).Select(Campos).ToArrayAsync(ct);
-            return new PaginaOrdenes { Elementos = filas, Pagina = s.Pagina, TamanoPagina = s.TamanoPagina,
-                TotalRegistros = total, TotalPaginas = (int)((total + (long)s.TamanoPagina - 1) / s.TamanoPagina) };
+            return new PaginaOrdenes
+            {
+                Elementos = filas,
+                Pagina = s.Pagina,
+                TamanoPagina = s.TamanoPagina,
+                TotalRegistros = total,
+                TotalPaginas = (int)((total + (long)s.TamanoPagina - 1) / s.TamanoPagina)
+            };
         }, ct);
+    // Reutiliza la transacción actual o abre una transacción serializable para la consulta.
     private async Task<T> LeerAsync<T>(Func<Task<T>> leer, CancellationToken ct)
     {
         if (db.Database.CurrentTransaction is not null) return await leer();

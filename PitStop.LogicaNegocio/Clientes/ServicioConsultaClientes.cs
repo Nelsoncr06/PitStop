@@ -27,7 +27,7 @@ public sealed class ServicioConsultaClientes(IClientesConsultaRepositorio reposi
             throw new ErrorClientes(MotivoErrorClientes.DatosInvalidos, "El identificador debe ser positivo.");
         return repositorio.ObtenerAsync(id, usuarioId, rol, cancellationToken);
     }
-
+    // Lista clientes según los criterios de búsqueda proporcionados en la solicitud de consulta.
     public Task<PaginaClientes> ListarAsync(ConsultaClientesSolicitud consulta, int usuarioId, string rol, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(consulta);

@@ -4,6 +4,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace PitStop.Entidades.DTOs.Ordenes;
 
+// se usa para consultar el historial de órdenes de un vehículo, sin incluir facturas ni datos del dueño actual.
+// se combina con la clase OrdenConsulta para devolver el detalle técnico de M3.
 public sealed class ConsultaHistorialSolicitud : IValidatableObject
 {
     public DateOnly? FechaDesde { get; set; }

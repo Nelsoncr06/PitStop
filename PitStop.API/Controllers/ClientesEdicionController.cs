@@ -9,6 +9,7 @@ using PitStop.API.Seguridad;
 using PitStop.Entidades.DTOs.Clientes;
 using PitStop.LogicaNegocio.Clientes;
 
+// Permite a administradores y recepcionistas editar e inactivar clientes.
 namespace PitStop.API.Controllers;
 
 [ApiController]
@@ -28,9 +29,11 @@ public sealed class ClientesEdicionController(IServicioEdicionClientes servicio,
     [ProducesResponseType(typeof(ClienteConsulta), 200)]
     public async Task<IActionResult> Editar([Range(1, int.MaxValue)] int id, [FromBody] EditarClienteSolicitud solicitud, CancellationToken ct)
     {
+        // Obtiene del token el ID del usuario que realiza el cambio.
         if (!IdentidadToken.TryLeer(User, out int autorId, out _, out _)) return Unauthorized();
         try { return Ok(await servicio.EditarAsync(id, solicitud, autorId, ct)); }
         catch (ErrorClientes error) { return Rechazo(error); }
+        // Propaga la cancelación de la solicitud.
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception error)
         {
@@ -38,7 +41,7 @@ public sealed class ClientesEdicionController(IServicioEdicionClientes servicio,
             return Problem(statusCode: 500, title: "No se pudo editar el cliente.");
         }
     }
-
+    
     [HttpPatch("{id:int}/inactivar")]
     [ProducesResponseType(204)]
     public async Task<IActionResult> Inactivar([Range(1, int.MaxValue)] int id, CancellationToken ct)
@@ -58,6 +61,7 @@ public sealed class ClientesEdicionController(IServicioEdicionClientes servicio,
         }
     }
 
+    // Convierte los errores del servicio en respuestas HTTP para ambas operaciones.
     private IActionResult Rechazo(ErrorClientes error)
     {
         if (error.Motivo == MotivoErrorClientes.SinPermiso) return Forbid();

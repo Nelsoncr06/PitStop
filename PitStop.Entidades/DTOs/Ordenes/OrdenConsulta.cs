@@ -4,6 +4,9 @@ using System.Linq;
 using PitStop.Entidades.DTOs.Catalogos;
 
 namespace PitStop.Entidades.DTOs.Ordenes;
+// DTOs para la consulta de órdenes de trabajo.
+// se compartirán entre el listado y el detalle de la orden,
+// por eso se separa en dos clases: OrdenResumen y OrdenConsulta.
 
 // Cabecera usada por el listado; el detalle extiende el mismo contrato.
 public class OrdenResumen
@@ -23,7 +26,6 @@ public class OrdenResumen
     public DateTime FechaCreacion { get; init; }
     public DateTime? FechaEntrega { get; init; }
 }
-
 public sealed class OrdenConsulta : OrdenResumen
 {
     public string? ObservacionesDiagnostico { get; init; }
@@ -32,7 +34,9 @@ public sealed class OrdenConsulta : OrdenResumen
     public IReadOnlyList<CodigoObdConsulta> CodigosObd { get; set; } = Array.Empty<CodigoObdConsulta>();
     public decimal Subtotal => Detalles.Sum(l => l.TotalLinea);
 }
-
+//se usa para el detalle de la orden, y para el listado de órdenes, ya que se comparte la misma información.
+//se separa en dos clases para poder extender la información del detalle sin afectar el listado.
+// se comunica con el front-end a través de la API, y se usa para mapear la información de la base de datos a un objeto DTO que se pueda serializar a JSON.
 public sealed class LineaOrdenConsulta
 {
     public int Id { get; init; }

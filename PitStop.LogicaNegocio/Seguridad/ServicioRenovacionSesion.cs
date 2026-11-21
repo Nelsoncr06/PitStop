@@ -3,6 +3,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using PitStop.Entidades.DTOs.Autenticacion;
 
+// esta clase es un servicio de logica de negocio que se encarga de renovar
+// la sesion del usuario, emitiendo un nuevo token de acceso si la sesion es valida y el usuario esta activo.
 namespace PitStop.LogicaNegocio.Seguridad
 {
     public sealed class ServicioRenovacionSesion : IServicioRenovacionSesion

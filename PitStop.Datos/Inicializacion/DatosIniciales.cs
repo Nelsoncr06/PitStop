@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using PitStop.Datos.Contexto;
 using PitStop.Entidades.Modelos;
 
+// Prepara los roles, las configuraciones iniciales y la primera cuenta administradora de PitStop.
 namespace PitStop.Datos.Inicializacion
 {
     /// <summary>
@@ -18,6 +19,7 @@ namespace PitStop.Datos.Inicializacion
             PitStopDbContext contexto,
             RoleManager<IdentityRole<int>> gestorRoles)
         {
+            // Comprueba la conexión y el estado de las migraciones antes de escribir datos.
             await VerificarBaseDeDatosAsync(contexto);
 
             // Los gestores de Identity comparten el contexto del mismo ámbito de DI.
@@ -31,6 +33,7 @@ namespace PitStop.Datos.Inicializacion
             // Nombres de rol según la documentación técnica.
             string[] roles = { "Administrador", "Recepcionista", "Mecánico", "Cliente" };
 
+            // Omite los roles existentes para que el comando se pueda ejecutar varias veces.
             foreach (var nombreRol in roles)
             {
                 if (await gestorRoles.RoleExistsAsync(nombreRol))
@@ -45,7 +48,7 @@ namespace PitStop.Datos.Inicializacion
             }
 
             // Las claves son una convención de implementación para Configuracion.
-            // 13 es el valor inicial de demostración tomado del ejemplo del documento.
+            // 13 es el valor inicial de demostración tomado de la documentación técnica.
             // Los umbrales 500 km y 15 días corresponden a RN-14.
             var configuraciones = new[]
             {
@@ -84,6 +87,7 @@ namespace PitStop.Datos.Inicializacion
                 configuracionesCreadas++;
             }
 
+            // Guarda los parámetros nuevos y confirma los cambios en la misma transacción.
             await contexto.SaveChangesAsync();
             await transaccion.CommitAsync();
 
@@ -105,6 +109,7 @@ namespace PitStop.Datos.Inicializacion
         {
             await VerificarBaseDeDatosAsync(contexto);
 
+            // Quita los espacios de los extremos del nombre y del correo.
             nombre = nombre.Trim();
             correo = correo.Trim();
 
@@ -126,14 +131,19 @@ namespace PitStop.Datos.Inicializacion
                     "Falta el rol Administrador. Ejecuta primero --inicializar-datos.");
             }
 
+            // Si ya existe una cuenta con ese correo, verifica que cumpla los requisitos del administrador inicial.
             var existente = await gestorUsuarios.FindByEmailAsync(correo);
             if (existente is not null)
             {
                 var rolesExistentes = await gestorUsuarios.GetRolesAsync(existente);
                 bool tieneRolCorrecto = rolesExistentes.Count == 1
-                    && string.Equals(rolesExistentes[0], rolAdministrador, StringComparison.OrdinalIgnoreCase);
+                    && string.Equals(
+                        rolesExistentes[0],
+                        rolAdministrador,
+                        StringComparison.OrdinalIgnoreCase);
 
-                if (!existente.Activo || !tieneRolCorrecto
+                if (!existente.Activo
+                    || !tieneRolCorrecto
                     || !await gestorUsuarios.HasPasswordAsync(existente))
                 {
                     throw new InvalidOperationException(
@@ -156,6 +166,7 @@ namespace PitStop.Datos.Inicializacion
                     + "la primera cuenta; revisa AdministradorInicial:Correo.");
             }
 
+            // La contraseña solo se exige cuando se va a crear la cuenta.
             if (string.IsNullOrWhiteSpace(contrasena))
             {
                 throw new InvalidOperationException(
@@ -185,6 +196,7 @@ namespace PitStop.Datos.Inicializacion
             return true;
         }
 
+        // Verifica el destino y la preparación de la base antes de inicializarla.
         private static async Task VerificarBaseDeDatosAsync(PitStopDbContext contexto)
         {
             var nombreBase = contexto.Database.GetDbConnection().Database;
@@ -203,12 +215,14 @@ namespace PitStop.Datos.Inicializacion
                     "No se pudo conectar a la base de datos. Comprueba la conexión y la migración aplicada.");
             }
 
+            // Comprueba si hay cambios en el modelo que aún requieren una migración.
             if (contexto.Database.HasPendingModelChanges())
             {
                 throw new InvalidOperationException(
                     "El modelo difiere de la última migración. Revisa esa diferencia antes de inicializar datos.");
             }
 
+            // Comprueba si hay migraciones existentes que aún faltan por aplicar en esta base.
             var migracionesPendientes = await contexto.Database.GetPendingMigrationsAsync();
             if (migracionesPendientes.Any())
             {
@@ -233,6 +247,7 @@ namespace PitStop.Datos.Inicializacion
                 """);
         }
 
+        // Incluye los mensajes de Identity en la excepción que interrumpe la inicialización.
         private static void ComprobarResultado(IdentityResult resultado, string mensaje)
         {
             if (!resultado.Succeeded)

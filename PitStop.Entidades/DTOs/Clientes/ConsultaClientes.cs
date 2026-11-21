@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
+// Define los filtros y los resultados paginados de la consulta de clientes.
 namespace PitStop.Entidades.DTOs.Clientes;
 
 public sealed class ConsultaClientesSolicitud
 {
+    // Permite filtrar por texto de búsqueda y por estado de activación.
     public string? Buscar { get; set; }
     public bool? Activo { get; set; }
 
@@ -15,6 +17,7 @@ public sealed class ConsultaClientesSolicitud
     public int TamanoPagina { get; set; } = 20;
 }
 
+// Devuelve los clientes de la página junto con el total de registros y páginas.
 public sealed class PaginaClientes
 {
     public IReadOnlyList<ClienteConsulta> Elementos { get; init; } = System.Array.Empty<ClienteConsulta>();

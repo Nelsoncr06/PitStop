@@ -4,6 +4,8 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Identity;
 using PitStop.Entidades.Modelos;
 
+// esta clase complementa la política de Identity con la letra exigida por RF-02. La longitud mínima
+// y el número se configuran en Program.cs.
 namespace PitStop.LogicaNegocio.Seguridad
 {
     /// <summary>

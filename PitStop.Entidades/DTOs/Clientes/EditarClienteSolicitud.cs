@@ -1,6 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
+// se agrega la anotación JsonUnmappedMemberHandling para que el sistema de serialización de JSON no ignore
+// las propiedades no mapeadas y genere un error si se encuentran. Esto ayuda a garantizar que todas las propiedades
+// esperadas estén presentes en el objeto JSON durante la deserialización.
+// La clase EditarClienteSolicitud representa la solicitud para editar un cliente en la API.
 namespace PitStop.Entidades.DTOs.Clientes;
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

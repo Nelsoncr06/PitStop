@@ -7,6 +7,8 @@ using PitStop.Entidades.DTOs.Administracion;
 namespace PitStop.API.Administracion;
 
 // Filtro acotado a las operaciones administrativas nuevas.
+// Se encarga de convertir los errores de administración en respuestas HTTP con el código y mensaje apropiados.
+// Se aplica a los controladores de administración mediante [ServiceFilter(typeof(ErroresAdministracion))].
 public sealed class ErroresAdministracion(ILogger<ErroresAdministracion> logger) : IExceptionFilter
 {
     public void OnException(ExceptionContext context)

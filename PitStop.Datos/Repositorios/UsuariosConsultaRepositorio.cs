@@ -16,6 +16,7 @@ namespace PitStop.Datos.Repositorios
         private readonly PitStopDbContext _contexto;
         public UsuariosConsultaRepositorio(PitStopDbContext contexto) => _contexto = contexto;
 
+        // Devuelve las cuentas ordenadas por identificador.
         public async Task<IReadOnlyList<UsuarioConsulta>> ListarAsync(
             CancellationToken cancellationToken = default)
         {
@@ -23,13 +24,14 @@ namespace PitStop.Datos.Repositorios
             return filas.Select(Convertir).ToArray();
         }
 
+        // Busca una cuenta por su identificador.
         public async Task<UsuarioConsulta?> ObtenerAsync(int id,
             CancellationToken cancellationToken = default)
         {
             var fila = await Consulta().SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
             return fila is null ? null : Convertir(fila);
         }
-
+        // Proyecta los datos de la cuenta y los roles asignados.
         private IQueryable<UsuarioConRoles> Consulta() =>
             _contexto.Users.AsNoTracking().Select(u => new UsuarioConRoles
             {

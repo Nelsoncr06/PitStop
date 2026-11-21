@@ -1,5 +1,7 @@
 using System;
 
+// Define la consulta de alertas de mantenimiento para un vehículo.
+// se comunica con el front-end para mostrar la información de alertas de mantenimiento.
 namespace PitStop.Entidades.DTOs.Mantenimiento;
 
 public sealed class AlertaConsulta

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Identity;
 using PitStop.Entidades.Modelos;
 using PitStop.LogicaNegocio.Seguridad;
 
+// Comprueba la sesión, el estado de la cuenta y el rol actual después de validar el JWT.
 namespace PitStop.API.Seguridad
 {
     public sealed class ValidacionSesionJwt : JwtBearerEvents
@@ -12,7 +13,9 @@ namespace PitStop.API.Seguridad
         private readonly IServicioSesiones _sesiones;
         private readonly UserManager<Usuario> _usuarios;
 
-        public ValidacionSesionJwt(IServicioSesiones sesiones, UserManager<Usuario> usuarios)
+        public ValidacionSesionJwt(
+            IServicioSesiones sesiones,
+            UserManager<Usuario> usuarios)
         {
             _sesiones = sesiones;
             _usuarios = usuarios;
@@ -21,15 +24,23 @@ namespace PitStop.API.Seguridad
         public override async Task TokenValidated(TokenValidatedContext context)
         {
             // JwtBearer ya comprobo firma, emisor, audiencia y vencimiento.
-            if (!IdentidadToken.TryLeer(context.Principal, out int usuarioId,
-                    out var sesionId, out string rol)
-                || !await _sesiones.EsValidaAsync(sesionId, usuarioId,
+            // Si se puede leer la identidad, verifica que la sesión siga siendo válida para ese usuario.
+            // La consulta de sesión recibe la señal de cancelación de la petición HTTP.
+            if (!IdentidadToken.TryLeer(
+                    context.Principal,
+                    out int usuarioId,
+                    out var sesionId,
+                    out string rol)
+                || !await _sesiones.EsValidaAsync(
+                    sesionId,
+                    usuarioId,
                     context.HttpContext.RequestAborted))
             {
                 context.Fail("La autenticación no es válida.");
                 return;
             }
 
+            // Consulta la cuenta en Identity y rechaza la autenticación si no existe o está inactiva.
             var usuario = await _usuarios.FindByIdAsync(
                 usuarioId.ToString(CultureInfo.InvariantCulture));
             if (usuario is null || !usuario.Activo)

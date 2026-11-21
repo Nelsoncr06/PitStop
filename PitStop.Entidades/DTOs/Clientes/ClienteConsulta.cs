@@ -1,5 +1,7 @@
 namespace PitStop.Entidades.DTOs.Clientes
 {
+    // se crea un DTO para la consulta de clientes, este DTO se utiliza para mapear
+    // los datos de la entidad Cliente a un objeto que se pueda enviar al cliente o a la capa de presentación.
     public sealed class ClienteConsulta
     {
         public int Id { get; init; }

@@ -9,9 +9,12 @@ using PitStop.Entidades.DTOs.Autenticacion;
 using PitStop.LogicaNegocio.Seguridad;
 
 namespace PitStop.API.Controllers
+
+// Controlador de autenticación que maneja las solicitudes de inicio de sesión y emisión de tokens.
 {
     [ApiController]
     [Route("api/auth")]
+    // Evita que las respuestas que contienen tokens se almacenen en caché.
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public sealed class AuthController : ControllerBase
     {
@@ -24,6 +27,7 @@ namespace PitStop.API.Controllers
             _logger = logger;
         }
 
+        // Endpoint para iniciar sesión y obtener un token de acceso.
         [AllowAnonymous]
         [HttpPost("login")]
         [ProducesResponseType(typeof(TokenAcceso), StatusCodes.Status200OK)]
@@ -35,6 +39,7 @@ namespace PitStop.API.Controllers
         {
             try
             {
+                // Delega la autenticación y la emisión del token al servicio.
                 var token = await _servicio.IniciarSesionAsync(solicitud, cancellationToken);
                 if (token is null)
                     return Problem(statusCode: StatusCodes.Status401Unauthorized,
@@ -43,10 +48,12 @@ namespace PitStop.API.Controllers
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
+                // Propaga la cancelación de la solicitud.
                 throw;
             }
             catch (Exception error)
             {
+                // Registra el detalle internamente y devuelve un mensaje genérico al cliente.
                 _logger.LogError(error, "No se pudo completar el inicio de sesion.");
                 return Problem(statusCode: StatusCodes.Status500InternalServerError,
                     title: "No se pudo completar el inicio de sesión.");

@@ -9,6 +9,7 @@ using PitStop.API.Seguridad;
 using PitStop.Entidades.DTOs.Ordenes;
 using PitStop.LogicaNegocio.Ordenes;
 
+// Gestiona las órdenes de trabajo, sus diagnósticos y detalles, y permite consultar el historial por vehículo.
 namespace PitStop.API.Controllers;
 
 [ApiController, Route("api/ordenes")]
@@ -25,9 +26,11 @@ public sealed class OrdenesController(IServicioOrdenes servicio, ILogger<Ordenes
         Ejecutar(async (autor, _) =>
         {
             var orden = await servicio.CrearAsync(solicitud, autor, ct);
+            // Incluye la URL de consulta de la orden recién creada.
             return CreatedAtAction(nameof(Obtener), new { id = orden.Id }, orden);
         }, ct);
 
+    // Ruta de RF-10; reutiliza el servicio, la identidad y los errores de órdenes.
     [HttpGet("{id:int}"), ProducesResponseType(typeof(OrdenConsulta), 200)]
     public Task<IActionResult> Obtener([Range(1, int.MaxValue)] int id, CancellationToken ct) =>
         Ejecutar(async (usuario, rol) =>
@@ -36,6 +39,7 @@ public sealed class OrdenesController(IServicioOrdenes servicio, ILogger<Ordenes
             return orden is null ? NotFound() : Ok(orden);
         }, ct);
 
+    
     [HttpGet, ProducesResponseType(typeof(PaginaOrdenes), 200)]
     public Task<IActionResult> Listar([FromQuery] ConsultaOrdenesSolicitud consulta, CancellationToken ct) =>
         Ejecutar(async (usuario, rol) => Ok(await servicio.ListarAsync(consulta, usuario, rol, ct)), ct);
@@ -46,6 +50,7 @@ public sealed class OrdenesController(IServicioOrdenes servicio, ILogger<Ordenes
         [FromQuery] ConsultaHistorialSolicitud consulta, CancellationToken ct) =>
         Ejecutar(async (usuario, rol) => Ok(await servicio.HistorialAsync(vehiculoId, consulta, usuario, rol, ct)), ct);
 
+    // Rutas de RF-11 y RF-12; reutilizan el servicio, la identidad y los errores de órdenes.
     [HttpPatch("{id:int}/mecanico"), Authorize(Roles = "Administrador,Recepcionista")]
     [ProducesResponseType(typeof(OrdenConsulta), 200)]
     public Task<IActionResult> Asignar([Range(1, int.MaxValue)] int id, [FromBody] AsignarMecanicoSolicitud solicitud, CancellationToken ct) =>
@@ -72,12 +77,14 @@ public sealed class OrdenesController(IServicioOrdenes servicio, ILogger<Ordenes
         [FromBody] GuardarLineaOrdenSolicitud solicitud, CancellationToken ct) =>
         Ejecutar(async (autor, _) => Ok(await servicio.EditarLineaAsync(id, lineaId, solicitud, autor, ct)), ct);
 
+    // Comparte la lectura de la identidad y el manejo de errores entre las acciones.
     private async Task<IActionResult> Ejecutar(Func<int, string, Task<IActionResult>> accion, CancellationToken ct)
     {
         if (!IdentidadToken.TryLeer(User, out int usuarioId, out _, out string rol)) return Unauthorized();
         try { return await accion(usuarioId, rol); }
         catch (ErrorOrdenes error)
         {
+            // Convierte el motivo de rechazo del servicio en la respuesta HTTP correspondiente.
             if (error.Motivo == MotivoErrorOrdenes.SinPermiso) return Forbid();
             int codigo = error.Motivo switch
             {

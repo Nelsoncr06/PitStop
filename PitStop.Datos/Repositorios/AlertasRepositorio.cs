@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using PitStop.Datos.Contexto;
 using PitStop.Entidades.DTOs.Mantenimiento;
 
+// Calcula y consulta las alertas de mantenimiento preventivo de los vehículos de PitStop.
 namespace PitStop.Datos.Repositorios;
 
 public sealed class AlertasRepositorio(PitStopDbContext db, TimeProvider reloj)
@@ -13,19 +14,28 @@ public sealed class AlertasRepositorio(PitStopDbContext db, TimeProvider reloj)
     public async Task CalcularDiarioAsync(CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+
         // Mismo primer bloqueo que administración, vehículos y entrega de órdenes.
         await EscrituraAdministrativa.BloquearAsync(db, "PitStop.M1.Administracion", ct);
+
+        // Sin un vehículo específico, el cálculo diario abarca todos los vehículos.
         await CalcularAsync(null, null, ct);
         await tx.CommitAsync(ct);
     }
 
+    // Al entregar una orden, recalcula las alertas del vehículo y cierra los ciclos de los servicios realizados.
     internal Task AlEntregarAsync(int vehiculoId, int ordenId, CancellationToken ct) =>
         CalcularAsync(vehiculoId, ordenId, ct);
 
     private async Task CalcularAsync(int? vehiculoId, int? ordenId, CancellationToken ct)
     {
+        // Obtiene los umbrales del taller y usa la misma hora UTC para todo el cálculo.
         var parametros = await new ConfiguracionTallerRepositorio(db, reloj).ConsultarAsync(ct);
         DateTime ahora = reloj.GetUtcNow().UtcDateTime;
+
+        // Calcula el próximo vencimiento a partir de la última entrega de cada servicio preventivo.
+        // Guarda los plazos y su clasificación en @ciclo antes de actualizar las alertas.
+        // Los parámetros interpolados se envían por separado a SQL Server.
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             DECLARE @vehiculo int={vehiculoId}, @orden int={ordenId}, @ahora datetime2={ahora};
             DECLARE @umbralKm int={parametros.UmbralKm}, @umbralDias int={parametros.UmbralDias};
@@ -103,14 +113,15 @@ public sealed class AlertasRepositorio(PitStopDbContext db, TimeProvider reloj)
     }
 
     public Task<AlertaConsulta[]> ConsultarAsync(
-     int usuarioId,
-     string rol,
-     int? vehiculoId,
-     int? clienteId,
-     string? estado,
-     CancellationToken ct)
+        int usuarioId,
+        string rol,
+        int? vehiculoId,
+        int? clienteId,
+        string? estado,
+        CancellationToken ct)
     {
         // La autorización se evalúa en la misma consulta.
+        // Si no se indica un estado, devuelve únicamente las alertas que siguen abiertas.
         return db.Database.SqlQuery<AlertaConsulta>($"""
         SELECT
             a.Id,

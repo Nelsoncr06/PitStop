@@ -6,16 +6,19 @@ using Microsoft.EntityFrameworkCore;
 using PitStop.Datos.Contexto;
 using PitStop.Entidades.DTOs.Reportes;
 
+// Consulta los datos para los reportes de órdenes y facturación.
 namespace PitStop.Datos.Repositorios;
 
 public sealed class ReportesRepositorio(PitStopDbContext db)
 {
+    // Agrupa las órdenes por estado según su fecha de creación.
     public Task<OrdenesPorEstado[]> OrdenesAsync(DateTime desde, DateTime? fin, CancellationToken ct) =>
         db.OrdenesTrabajo.AsNoTracking()
             .Where(o => o.FechaCreacion >= desde && (!fin.HasValue || o.FechaCreacion < fin))
             .GroupBy(o => o.Estado).OrderBy(g => g.Key)
             .Select(g => new OrdenesPorEstado(g.Key, g.LongCount())).ToArrayAsync(ct);
 
+    // Cuenta las órdenes entregadas que incluyen cada tipo de reparación.
     public Task<ReparacionFrecuente[]> ReparacionesAsync(DateTime desde, DateTime? fin, CancellationToken ct) =>
         db.Database.SqlQuery<ReparacionFrecuente>($"""
             SELECT r.TipoServicioId, r.Servicio, COUNT_BIG(*) AS Ordenes
@@ -31,6 +34,7 @@ public sealed class ReportesRepositorio(PitStopDbContext db)
             """).OrderByDescending(r => r.Ordenes).ThenBy(r => r.Servicio).ThenBy(r => r.TipoServicioId)
             .ToArrayAsync(ct);
 
+    // Suma el total de las facturas pagadas y pendientes según su fecha de emisión.
     public Task<IngresoReporte> FacturadosAsync(DateTime desde, DateTime? fin, CancellationToken ct) =>
         db.Database.SqlQuery<IngresoReporte>($"""
             SELECT COUNT_BIG(*) AS Cantidad, COALESCE(SUM(Total), 0) AS Monto
@@ -38,6 +42,7 @@ public sealed class ReportesRepositorio(PitStopDbContext db)
             WHERE Estado IN (N'Pagada', N'Pendiente') AND FechaEmision >= {desde} AND ({fin} IS NULL OR FechaEmision < {fin})
             """).SingleAsync(ct);
 
+    // Cuenta los pagos y suma sus montos según la fecha de pago.
     public Task<IngresoReporte> PagadosAsync(DateTime desde, DateTime? fin, CancellationToken ct) =>
         db.Database.SqlQuery<IngresoReporte>($"""
             SELECT COUNT_BIG(*) AS Cantidad, COALESCE(SUM(Monto), 0) AS Monto
@@ -45,6 +50,7 @@ public sealed class ReportesRepositorio(PitStopDbContext db)
             WHERE FechaPago >= {desde} AND ({fin} IS NULL OR FechaPago < {fin})
             """).SingleAsync(ct);
 
+    // Lista las facturas pendientes por fecha de emisión e identificador.
     public Task<FacturaPendienteReporte[]> PendientesAsync(DateTime desde, DateTime? fin, CancellationToken ct) =>
         db.Facturas.AsNoTracking()
             .Where(f => f.Estado == "Pendiente" && f.FechaEmision >= desde && (!fin.HasValue || f.FechaEmision < fin))

@@ -9,6 +9,7 @@ using PitStop.Entidades.DTOs.Clientes;
 using PitStop.API.Seguridad;
 using PitStop.LogicaNegocio.Clientes;
 
+// Expone el listado paginado de clientes y la consulta por identificador.
 namespace PitStop.API.Controllers;
 
 [ApiController]
@@ -26,6 +27,7 @@ public sealed class ClientesConsultaController(IServicioConsultaClientes servici
     [ProducesResponseType(typeof(PaginaClientes), 200)]
     public async Task<IActionResult> Listar([FromQuery] ConsultaClientesSolicitud consulta, CancellationToken cancellationToken)
     {
+        // Lee el ID y el rol del usuario para que el servicio aplique los permisos de consulta.
         if (!IdentidadToken.TryLeer(User, out int usuarioId, out _, out string rol)) return Unauthorized();
         try
         {
@@ -36,6 +38,7 @@ public sealed class ClientesConsultaController(IServicioConsultaClientes servici
             return Problem(statusCode: 400, title: "Consulta de clientes inválida.", detail: error.Message);
         }
         catch (ErrorClientes error) when (error.Motivo == MotivoErrorClientes.SinPermiso) { return Forbid(); }
+        // Propaga la cancelación de la solicitud.
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception error)
         {
@@ -44,6 +47,7 @@ public sealed class ClientesConsultaController(IServicioConsultaClientes servici
         }
     }
 
+    // Consulta un cliente por su identificador.
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(ClienteConsulta), 200)]
     [ProducesResponseType(typeof(ProblemDetails), 404)]
@@ -64,6 +68,7 @@ public sealed class ClientesConsultaController(IServicioConsultaClientes servici
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception error)
         {
+            // Registra el detalle del error y devuelve un mensaje genérico.
             logger.LogError(error, "No se pudo consultar el cliente.");
             return Problem(statusCode: 500, title: "No se pudo consultar el cliente.");
         }

@@ -1,0 +1,15 @@
+Metrica,Muestras,PromedioMs,P95Ms,MaximoMs,UmbralesCorrectos
+latencia_ms{ruta:reporte_pendientes},130,11.453846153846154,18,28,true
+latencia_ms{ruta:reporte_ordenes},135,13.4,22.299999999999997,68,true
+latencia_ms{ruta:reporte_facturados},135,14.007407407407408,24,89,true
+primer_login_ms,1,2686,2686,2686,true
+login_caliente_ms,19,58.8421052631579,72.4999999999999,113,true
+latencia_ms{ruta:login},20,190.2,241.65000000000182,2686,false
+latencia_ms{ruta:historial},135,29.14074074074074,58,138,true
+latencia_ms{ruta:mecanicos},135,18.733333333333334,39,71,true
+latencia_ms{ruta:alertas},135,31.414814814814815,108,142,true
+latencia_ms{ruta:reporte_pagados},130,11.86923076923077,20,43,true
+latencia_ms{ruta:vehiculos},135,14.622222222222222,29.399999999999977,43,true
+latencia_ms{ruta:reporte_reparaciones},135,17.414814814814815,45.09999999999998,63,true
+latencia_ms{ruta:ordenes},135,22.08888888888889,50.599999999999994,67,true
+latencia_ms{ruta:clientes},135,15.170370370370371,24,44,true

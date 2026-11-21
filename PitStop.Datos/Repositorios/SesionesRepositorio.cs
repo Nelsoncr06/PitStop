@@ -6,9 +6,8 @@ using Microsoft.EntityFrameworkCore;
 using PitStop.Datos.Contexto;
 using PitStop.Entidades.Modelos;
 
+// Gestiona la vigencia y la revocación de las sesiones de usuario.
 namespace PitStop.Datos.Repositorios
-// clase de repositorio para la gestión de sesiones de usuario, implementa ISesionesRepositorio
-//realiza operaciones de gestión de sesiones de usuario en la base de datos utilizando Entity Framework Core
 {
     public class SesionesRepositorio : ISesionesRepositorio
     {
@@ -19,6 +18,7 @@ namespace PitStop.Datos.Repositorios
             _contexto = contexto;
         }
 
+        // Comprueba si la cuenta del usuario está activa.
         public Task<bool> ExisteUsuarioActivoAsync(
             int usuarioId, CancellationToken cancellationToken = default)
         {
@@ -27,6 +27,7 @@ namespace PitStop.Datos.Repositorios
                     cancellationToken);
         }
 
+        // Registra la sesión con su fecha de creación y de última actividad.
         public async Task CrearAsync(
             Guid sesionId, int usuarioId, DateTime ahoraUtc,
             CancellationToken cancellationToken = default)
@@ -44,6 +45,7 @@ namespace PitStop.Datos.Repositorios
             await _contexto.SaveChangesAsync(cancellationToken);
         }
 
+        // Comprueba si la sesión del usuario sigue vigente.
         public Task<bool> EsValidaAsync(
             Guid sesionId, int usuarioId, DateTime limiteInactividadUtc,
             CancellationToken cancellationToken = default)
@@ -52,6 +54,7 @@ namespace PitStop.Datos.Repositorios
                 .AnyAsync(cancellationToken);
         }
 
+        // Actualiza la última actividad de una sesión vigente.
         public async Task<bool> RegistrarActividadAsync(
             Guid sesionId, int usuarioId, DateTime ahoraUtc,
             DateTime limiteInactividadUtc,
@@ -73,6 +76,7 @@ namespace PitStop.Datos.Repositorios
             return actualizadas == 1;
         }
 
+        // Registra la primera revocación de la sesión.
         public async Task RevocarAsync(
             Guid sesionId, int usuarioId, DateTime ahoraUtc,
             CancellationToken cancellationToken = default)
@@ -89,6 +93,7 @@ namespace PitStop.Datos.Repositorios
                     cancellationToken);
         }
 
+        // Filtra las sesiones vigentes de cuentas activas según el límite de inactividad.
         private IQueryable<SesionUsuario> SesionesVigentes(
             Guid sesionId, int usuarioId, DateTime limiteInactividadUtc)
         {
@@ -102,4 +107,3 @@ namespace PitStop.Datos.Repositorios
         }
     }
 }
-

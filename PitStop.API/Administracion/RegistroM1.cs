@@ -11,6 +11,9 @@ using PitStop.LogicaNegocio.Seguridad;
 
 namespace PitStop.API.Administracion;
 
+// se encarga de registrar los servicios de administración y seguridad, y de documentar la seguridad en OpenAPI.
+// Se aplica en Program.cs mediante servicios.AgregarAdministracionM1() y opciones.DocumentarSeguridadM1().
+// Separa la seguridad de administración de la seguridad de órdenes, para que puedan evolucionar independientemente.
 public static class RegistroM1
 {
     public static void AgregarAdministracionM1(this IServiceCollection servicios)
@@ -23,7 +26,8 @@ public static class RegistroM1
         servicios.AddScoped<ServicioAutenticacion>();
         servicios.Replace(ServiceDescriptor.Scoped<IServicioAutenticacion, ServicioLoginCoordinado>());
     }
-
+    // Documenta la seguridad de administración en OpenAPI, para que los clientes puedan autenticarse y obtener un token JWT.
+    // Se aplica en Program.cs mediante opciones.DocumentarSeguridadM1().
     public static void DocumentarSeguridadM1(OpenApiOptions opciones)
     {
         opciones.AddDocumentTransformer((documento, contexto, ct) =>

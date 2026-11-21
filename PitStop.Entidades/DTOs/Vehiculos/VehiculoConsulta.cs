@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
 
+// Define los resultados de consulta y los errores del módulo de vehículos.
+// se comunica con el módulo de clientes para validar la existencia del propietario al registrar o transferir un vehículo.
 namespace PitStop.Entidades.DTOs.Vehiculos;
-// La edición no acepta ClienteId: el cambio de dueño tiene su operación explícita.
-// La consulta de vehículos no incluye el ClienteId: se filtra por la relación con el cliente.
 
+// Incluye el identificador del cliente asociado al vehículo.
 public sealed class VehiculoConsulta
 {
     public int Id { get; init; }
@@ -20,6 +21,7 @@ public sealed class VehiculoConsulta
     public bool Activo { get; init; }
 }
 
+// Devuelve los vehículos de la página y los totales de la consulta.
 public sealed class PaginaVehiculos
 {
     public IReadOnlyList<VehiculoConsulta> Elementos { get; init; } = Array.Empty<VehiculoConsulta>();
@@ -28,9 +30,16 @@ public sealed class PaginaVehiculos
     public int TotalRegistros { get; init; }
     public int TotalPaginas { get; init; }
 }
+// Enumera los motivos de error que pueden ocurrir al registrar, editar, transferir o consultar vehículos.
+public enum MotivoErrorVehiculos
+{
+    DatosInvalidos,
+    SinPermiso,
+    NoEncontrado,
+    Conflicto
+}
 
-public enum MotivoErrorVehiculos { DatosInvalidos, SinPermiso, NoEncontrado, Conflicto }
-
+// Conserva el motivo del error junto con su mensaje.
 public sealed class ErrorVehiculos(MotivoErrorVehiculos motivo, string mensaje) : Exception(mensaje)
 {
     public MotivoErrorVehiculos Motivo { get; } = motivo;

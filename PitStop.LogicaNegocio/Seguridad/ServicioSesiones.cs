@@ -3,11 +3,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using PitStop.Datos.Repositorios;
 
+// Gestiona la creación, la vigencia y la revocación de sesiones de usuario.
+// se comunica con el repositorio de sesiones para persistir la información de las sesiones.
 namespace PitStop.LogicaNegocio.Seguridad
 {
     public class ServicioSesiones : IServicioSesiones
     {
-        // RN-17. A los 60 minutos exactos la sesion ya no es valida.
+        // RN-17. La sesión vence al cumplir exactamente 60 minutos de inactividad.
         private static readonly TimeSpan TiempoInactividad =
             TimeSpan.FromMinutes(60);
 
@@ -15,37 +17,44 @@ namespace PitStop.LogicaNegocio.Seguridad
         private readonly TimeProvider _reloj;
 
         public ServicioSesiones(
-            ISesionesRepositorio repositorio, TimeProvider reloj)
+            ISesionesRepositorio repositorio,
+            TimeProvider reloj)
         {
             _repositorio = repositorio;
             _reloj = reloj;
         }
 
+        // El servicio de autenticación comprueba las credenciales, el bloqueo y el rol antes de llamar a este método.
         public async Task<Guid> CrearAsync(
-            int usuarioId, CancellationToken cancellationToken = default)
+            int usuarioId,
+            CancellationToken cancellationToken = default)
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(usuarioId);
 
             if (!await _repositorio.ExisteUsuarioActivoAsync(
-                usuarioId, cancellationToken))
+                usuarioId,
+                cancellationToken))
             {
                 throw new InvalidOperationException(
                     "No se puede crear la sesion para este usuario.");
             }
 
-            // Esto NO verifica una contraseña. El futuro servicio de login
-            // debe comprobar credenciales, bloqueo y rol antes de llamarlo.
             Guid sesionId = Guid.NewGuid();
             DateTime ahoraUtc = _reloj.GetUtcNow().UtcDateTime;
 
             await _repositorio.CrearAsync(
-                sesionId, usuarioId, ahoraUtc, cancellationToken);
+                sesionId,
+                usuarioId,
+                ahoraUtc,
+                cancellationToken);
 
             return sesionId;
         }
 
+        // Consulta la vigencia de la sesión con el límite de inactividad calculado en UTC.
         public Task<bool> EsValidaAsync(
-            Guid sesionId, int usuarioId,
+            Guid sesionId,
+            int usuarioId,
             CancellationToken cancellationToken = default)
         {
             if (sesionId == Guid.Empty || usuarioId <= 0)
@@ -57,11 +66,16 @@ namespace PitStop.LogicaNegocio.Seguridad
                 _reloj.GetUtcNow().UtcDateTime - TiempoInactividad;
 
             return _repositorio.EsValidaAsync(
-                sesionId, usuarioId, limiteUtc, cancellationToken);
+                sesionId,
+                usuarioId,
+                limiteUtc,
+                cancellationToken);
         }
 
+        // RN-19. Devuelve false si la sesión es inválida o inexistente.
         public Task<bool> RegistrarActividadAsync(
-            Guid sesionId, int usuarioId,
+            Guid sesionId,
+            int usuarioId,
             CancellationToken cancellationToken = default)
         {
             if (sesionId == Guid.Empty || usuarioId <= 0)
@@ -69,15 +83,21 @@ namespace PitStop.LogicaNegocio.Seguridad
                 return Task.FromResult(false);
             }
 
+            // Usa la misma hora UTC para registrar la actividad y calcular el límite de inactividad.
             DateTime ahoraUtc = _reloj.GetUtcNow().UtcDateTime;
 
             return _repositorio.RegistrarActividadAsync(
-                sesionId, usuarioId, ahoraUtc,
-                ahoraUtc - TiempoInactividad, cancellationToken);
+                sesionId,
+                usuarioId,
+                ahoraUtc,
+                ahoraUtc - TiempoInactividad,
+                cancellationToken);
         }
 
+        // RN-18. La revocación finaliza normalmente si la sesión es inválida o inexistente.
         public Task RevocarAsync(
-            Guid sesionId, int usuarioId,
+            Guid sesionId,
+            int usuarioId,
             CancellationToken cancellationToken = default)
         {
             if (sesionId == Guid.Empty || usuarioId <= 0)
@@ -86,9 +106,10 @@ namespace PitStop.LogicaNegocio.Seguridad
             }
 
             return _repositorio.RevocarAsync(
-                sesionId, usuarioId,
-                _reloj.GetUtcNow().UtcDateTime, cancellationToken);
+                sesionId,
+                usuarioId,
+                _reloj.GetUtcNow().UtcDateTime,
+                cancellationToken);
         }
     }
 }
-

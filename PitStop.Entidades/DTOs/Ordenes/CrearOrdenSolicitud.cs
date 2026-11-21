@@ -1,8 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
+// Define los datos y las validaciones para crear una orden de trabajo.
+// se comunica con el controlador de ordenes y se utiliza para recibir la solicitud de creación de una orden de trabajo.
 namespace PitStop.Entidades.DTOs.Ordenes
 {
+    // Rechaza las propiedades JSON que la solicitud no reconoce.
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     public sealed class CrearOrdenSolicitud
     {
@@ -22,6 +25,7 @@ namespace PitStop.Entidades.DTOs.Ordenes
         [StringLength(500, ErrorMessage = "El motivo admite hasta 500 caracteres.")]
         public string Motivo { get; set; } = string.Empty;
 
+        // Permite asignar un mecánico al crear la orden.
         [Range(1, int.MaxValue, ErrorMessage = "El mecánico debe tener un identificador positivo.")]
         public int? MecanicoId { get; set; }
     }

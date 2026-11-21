@@ -9,6 +9,8 @@ using PitStop.API.Seguridad;
 using PitStop.Entidades.DTOs.Clientes;
 using PitStop.LogicaNegocio.Clientes;
 
+// Esta clase representa un controlador de API para la creación de clientes en el sistema PitStop. Proporciona
+// un endpoint HTTP POST para registrar nuevos clientes, manejando la autorización, validación de datos y posibles errores durante el proceso de creación.
 namespace PitStop.API.Controllers;
 
 [ApiController]
@@ -27,6 +29,7 @@ public sealed class ClientesAltaController(IServicioCreacionClientes servicio,
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Crear([FromBody] CrearClienteSolicitud solicitud, CancellationToken cancellationToken)
     {
+        // Obtiene del token el ID del usuario que realiza el registro.
         if (!IdentidadToken.TryLeer(User, out int autorId, out _, out _))
             return Unauthorized();
 
@@ -37,6 +40,7 @@ public sealed class ClientesAltaController(IServicioCreacionClientes servicio,
         }
         catch (ErrorClientes error)
         {
+            // Convierte los rechazos del servicio en respuestas HTTP según el motivo.
             switch (error.Motivo)
             {
                 case MotivoErrorClientes.DatosInvalidos:
@@ -52,10 +56,12 @@ public sealed class ClientesAltaController(IServicioCreacionClientes servicio,
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            // Propaga la cancelación de la solicitud.
             throw;
         }
         catch (Exception error)
         {
+            // Registra el detalle internamente y devuelve un mensaje genérico al cliente.
             logger.LogError(error, "No se pudo registrar el cliente.");
             return Problem(statusCode: 500, title: "No se pudo registrar el cliente.");
         }

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using PitStop.Entidades.DTOs.Catalogos;
 using PitStop.LogicaNegocio.Catalogos;
 
+// Expone la consulta del catálogo de códigos OBD y reserva su gestión al rol Administrador.
 namespace PitStop.API.Controllers;
 
 [Route("api/obd/codigos")]
@@ -14,6 +15,7 @@ namespace PitStop.API.Controllers;
 public sealed class CodigosObdController(IServicioCatalogos servicio, ILogger<CodigosObdController> logger)
     : CatalogosControllerBase(logger)
 {
+    // La clase base obtiene la identidad del usuario y maneja los errores del catálogo.
     [HttpGet]
     [ProducesResponseType(typeof(PaginaCatalogo<CodigoObdConsulta>), 200)]
     public Task<IActionResult> Listar([FromQuery] ConsultaCatalogoSolicitud s, CancellationToken ct) =>
@@ -24,6 +26,7 @@ public sealed class CodigosObdController(IServicioCatalogos servicio, ILogger<Co
     public Task<IActionResult> Obtener([Range(1, int.MaxValue)] int id, CancellationToken ct) =>
         Ejecutar(async _ => { var x = await servicio.ObtenerCodigoAsync(id, ct); return x is null ? NotFound() : Ok(x); }, ct);
 
+    // Los métodos de creación, edición e inactivación requieren el rol Administrador.
     [HttpPost]
     [Authorize(Roles = "Administrador")]
     [ProducesResponseType(typeof(CodigoObdConsulta), 201)]
@@ -31,6 +34,7 @@ public sealed class CodigosObdController(IServicioCatalogos servicio, ILogger<Co
         Ejecutar(async autor =>
         {
             var x = await servicio.CrearCodigoAsync(s, autor, ct);
+            // Incluye en la respuesta la URL de consulta del código recién creado.
             return CreatedAtAction(nameof(Obtener), new { id = x.Id }, x);
         }, ct);
 

@@ -1,8 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
+// Define los datos y las validaciones para registrar una ficha de cliente.
 namespace PitStop.Entidades.DTOs.Clientes
 {
+    // Rechaza las propiedades JSON que la solicitud no reconoce.
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     public sealed class CrearClienteSolicitud
     {
@@ -24,6 +26,7 @@ namespace PitStop.Entidades.DTOs.Clientes
         // Se conserva la opcionalidad de la columna existente.
         public string? Direccion { get; set; }
 
+        // Permite vincular la ficha a una cuenta de usuario.
         [Range(1, int.MaxValue, ErrorMessage = "El usuario vinculado debe tener un identificador positivo.")]
         public int? UsuarioId { get; set; }
     }

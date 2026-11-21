@@ -15,6 +15,7 @@ public sealed class ParametrosSmtp : IValidatableObject
     [Range(1, 65535)] public int Puerto { get; init; }
     [Required, EmailAddress] public string Remitente { get; init; } = string.Empty;
 
+    // Validación adicional para asegurar que el host sea válido y que el remitente sea una sola dirección de correo válida.
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (Uri.CheckHostName(Host?.Trim()) == UriHostNameType.Unknown)
@@ -27,7 +28,7 @@ public sealed class ParametrosSmtp : IValidatableObject
                 new[] { nameof(Remitente) });
     }
 }
-
+// Se usa para actualizar la configuración del taller. Todos los parámetros son opcionales, pero al menos uno debe indicarse.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed class CambiarConfiguracionSolicitud : IValidatableObject
 {
@@ -37,6 +38,7 @@ public sealed class CambiarConfiguracionSolicitud : IValidatableObject
     public string? DatosTaller { get; init; }
     public ParametrosSmtp? Smtp { get; init; }
 
+    // Validación adicional para asegurar que al menos un parámetro se indique y que los valores sean válidos.
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (IvaPorcentaje is null && UmbralKm is null && UmbralDias is null
@@ -53,5 +55,6 @@ public sealed class CambiarConfiguracionSolicitud : IValidatableObject
     }
 }
 
+// Se usa para devolver la configuración del taller al cliente.
 public sealed record ConfiguracionConsulta(decimal IvaPorcentaje, int UmbralKm, int UmbralDias,
     string? DatosTaller, ParametrosSmtp? Smtp);
