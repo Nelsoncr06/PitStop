@@ -1,0 +1,58 @@
+@model FichaRegistro
+@* Cada ficha combina las columnas comunes del recurso con sus datos complementarios. *@
+@{
+    var r = Model.Recurso;
+    var d = Model.Dato;
+    var id = d.Texto("id");
+    var path = $"/registros/{r.Clave}/{id}";
+    ViewData["Title"] = r.Nombre;
+    var adicionales = r.Clave switch
+    {
+        "clientes" => new Columna[] { new("direccion", "Dirección"), new("usuarioId", "Cuenta vinculada") },
+        "vehiculos" => [new("color", "Color"), new("combustible", "Combustible"), new("vin", "VIN"), new("clienteId", "ID de propietario")],
+        "obd" => [new("causasProbables", "Causas probables")],
+        _ => []
+    };
+}
+<a class="volver" href="/registros/@r.Clave"><i aria-hidden="true" class="bi bi-arrow-left"></i> @r.Nombre</a>
+<header class="cabecera">
+    <div>
+        <h1>@d.Texto(r.Columnas[0].Clave)</h1>
+    </div>
+    @if (Model.PuedeEditar && d.Activo())
+    {
+        <a href="@path/editar" class="boton primario"><i aria-hidden="true" class="bi bi-pencil"></i> Editar</a>
+    }
+</header>
+<section class="tarjeta interior">
+    <h2>Ficha de @r.Singular</h2>
+    <dl class="ficha-grid">
+        @foreach (var c in r.Columnas.Concat(adicionales))
+        {
+            <div>
+                <dt>@c.Etiqueta</dt>
+                <dd>@d.Celda(c)</dd>
+            </div>
+        }
+    </dl>
+    <div class="acciones">
+        @if (r.Clave == "clientes" && Model.PuedeEditar && d.Activo())
+        {
+            <a class="boton secundario" asp-controller="Ordenes" asp-action="Nueva" asp-route-clienteId="@id">Abrir orden para el cliente</a>
+        }
+        @if (r.Clave == "vehiculos")
+        {
+            <a class="boton secundario" href="/vehiculos/@id/historial">Historial de servicios</a>
+            <a class="boton secundario" href="/alertas?vehiculoId=@id">Ver mantenimiento</a>
+            @if (Model.PuedeEditar && d.Activo())
+            {
+                <a class="boton secundario" href="/ordenes/nueva?vehiculoId=@id">Abrir orden</a>
+                <a class="boton secundario" href="@path/propietario">Cambiar propietario</a>
+            }
+        }
+        @if (Model.PuedeEditar && d.Activo())
+        {
+            <a class="enlace peligro" href="@path/inactivar">Inactivar @r.Singular</a>
+        }
+    </div>
+</section>

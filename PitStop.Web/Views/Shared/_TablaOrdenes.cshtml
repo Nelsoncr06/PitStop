@@ -1,0 +1,36 @@
+@model TablaOrdenes
+@* El enlace de detalle conserva la página y los filtros que originaron la consulta. *@
+@if (Model.Elementos.Count == 0)
+{
+    <p class="vacio"><i class="bi bi-clipboard2" aria-hidden="true"></i>No hay órdenes para esta consulta.</p>
+}
+else
+{
+    <div class="tabla-scroll" tabindex="0" aria-label="Órdenes de trabajo">
+        <table class="tabla">
+            <thead>
+                <tr>
+                    <th>Orden</th>
+                    <th>Vehículo</th>
+                    <th>Cliente</th>
+                    <th>Estado</th>
+                    <th>Mecánico</th>
+                    <th>Ingreso</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var o in Model.Elementos)
+                {
+                    <tr>
+                        <td><a class="codigo-link" asp-controller="Ordenes" asp-action="Detalle" asp-route-id="@o.Id" asp-route-volver="@Model.RutaLista">@o.Numero</a></td>
+                        <td><span class="placa">@o.Placa</span></td>
+                        <td>@o.ClienteNombre</td>
+                        <td><partial name="_Estado" model="o.Estado" /></td>
+                        <td>@(o.MecanicoNombre ?? "Sin asignar")</td>
+                        <td>@Formato.Fecha(o.FechaCreacion)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

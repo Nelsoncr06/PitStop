@@ -1,0 +1,106 @@
+@* El rol determina las opciones del menú. Cada acción también comprueba sus permisos en el servidor. *@
+@{
+    var titulo = ViewData["Title"] as string ?? "Panel";
+    var autenticado = User.Identity?.IsAuthenticated == true;
+    var ruta = Context.Request.Path.Value ?? "/";
+    var rol = User.FindFirstValue(ClaimTypes.Role) ?? "";
+    var enHistorial = rol == Roles.Cliente && ViewContext.RouteData.Values["action"] is "Historial";
+    var nombre = User.Identity?.Name ?? "";
+    var inicial = nombre.Length == 0 ? "P" : nombre[0].ToString().ToUpper(Formato.CostaRica);
+    var navegacion = new (string Url, string Texto, string Icono, string Grupo, bool Visible)[]
+    {
+        ("/", "Panel de trabajo", "grid-1x2", "Taller", rol != Roles.Cliente),
+        ("/ordenes", rol == Roles.Mecanico ? "Mis órdenes" : "Órdenes de trabajo", "clipboard2-check", "Taller", rol != Roles.Cliente),
+        ("/registros/clientes", "Clientes", "people", "Taller", User.EsCaja()),
+        ("/registros/vehiculos", "Vehículos", "car-front", "Taller", rol != Roles.Cliente),
+        ("/facturas", "Facturación", "receipt", "Taller", User.EsCaja()),
+        ("/registros/obd", "Catálogo OBD-II", "cpu", "Consultas", rol != Roles.Cliente),
+        ("/registros/servicios", "Tipos de servicio", "tools", "Consultas", rol != Roles.Cliente),
+        ("/alertas", "Mantenimiento", "bell", "Consultas", rol != Roles.Cliente),
+        ("/reportes", "Reportes", "bar-chart-line", "Consultas", User.EsCaja()),
+        ("/registros/usuarios", "Usuarios", "person-gear", "Administración", rol == Roles.Admin),
+        ("/configuracion", "Configuración", "sliders", "Administración", rol == Roles.Admin),
+        ("/portal", "Mis vehículos", "car-front", "Mi portal", rol == Roles.Cliente),
+        ("/portal/historial", "Historial de servicios", "clock-history", "Mi portal", rol == Roles.Cliente),
+        ("/facturas", "Mis facturas", "receipt", "Mi portal", rol == Roles.Cliente)
+    };
+    bool Activa(string url)
+    {
+        if (enHistorial)
+            return url == "/portal/historial";
+
+        return ruta.Equals(url, StringComparison.OrdinalIgnoreCase) ||
+            (url != "/" && ruta.StartsWith(url + "/", StringComparison.OrdinalIgnoreCase));
+    }
+}
+<!doctype html>
+<html lang="es-CR">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#13202e" />
+        <title>@titulo · PitStop</title>
+        <link rel="icon" type="image/png" href="~/img/icono.png" />
+        <link rel="stylesheet" href="~/vendor/bootstrap.min.css" />
+        <link rel="stylesheet" href="~/vendor/bootstrap-icons.min.css" />
+        <link rel="stylesheet" href="~/css/taller.css" asp-append-version="true" />
+        <script src="~/js/taller.js" asp-append-version="true" defer></script>
+    </head>
+    <body>
+        <a class="saltar" href="#contenido">Ir al contenido</a>
+        @if (autenticado)
+        {
+            <div class="aplicacion">
+                <aside class="lateral" id="lateral" aria-label="Navegación del taller">
+                    <div class="marca-bar">
+                        <a class="marca-link" href="@(rol == Roles.Cliente ? "/portal" : "/")" aria-label="PitStop, inicio"><partial name="_Marca" /></a>
+                        <button type="button" class="icono cerrar-menu" data-cerrar-menu aria-label="Cerrar menú"><i aria-hidden="true" class="bi bi-x-lg"></i></button>
+                    </div>
+                    <nav class="menu" aria-label="Principal">
+                        @foreach (var grupo in navegacion.Where(n => n.Visible).GroupBy(n => n.Grupo))
+                        {
+                            <p class="nav-grupo">@grupo.Key</p>
+                            @foreach (var n in grupo)
+                            {
+                                var activa = Activa(n.Url);
+                                <a href="@n.Url" class="nav-item @(activa ? "actual" : "")" aria-current="@(activa ? "page" : null)">
+                                    <i class="bi bi-@n.Icono" aria-hidden="true"></i>
+                                    <span>@n.Texto</span>
+                                </a>
+                            }
+                        }
+                    </nav>
+                    <div class="identidad">
+                        <span class="avatar">@inicial</span>
+                        <div>
+                            <strong title="@nombre">@nombre</strong>
+                            <small>@rol</small>
+                        </div>
+                        <form method="post" action="/cuenta/salir" asp-antiforgery="true">
+                            <button class="salir" title="Cerrar sesión" aria-label="Cerrar sesión"><i aria-hidden="true" class="bi bi-box-arrow-right"></i></button>
+                        </form>
+                    </div>
+                </aside>
+                <button class="velo" data-cerrar-menu aria-label="Cerrar menú" hidden></button>
+                <div class="zona">
+                    <header class="superior">
+                        <button type="button" class="icono abrir-menu" data-abrir-menu aria-expanded="false" aria-controls="lateral" aria-label="Abrir menú"><i aria-hidden="true" class="bi bi-list"></i></button>
+                        <span class="miga"><i class="bi bi-buildings" aria-hidden="true"></i> PitStop <span>/</span> <b>@titulo</b></span>
+                        <span class="fecha-hoy"><i class="bi bi-calendar3" aria-hidden="true"></i> @Formato.Hoy.ToString("d 'de' MMMM 'de' yyyy", Formato.CostaRica)</span>
+                    </header>
+                    <main id="contenido" class="contenido" tabindex="-1">
+                        <partial name="_Mensajes" />
+                        @RenderBody()
+                    </main>
+                </div>
+            </div>
+        }
+        else
+        {
+            <main id="contenido" tabindex="-1">
+                <partial name="_Mensajes" />
+                @RenderBody()
+            </main>
+        }
+    </body>
+</html>

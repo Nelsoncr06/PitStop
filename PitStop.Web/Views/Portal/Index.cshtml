@@ -1,0 +1,79 @@
+@model PortalCliente
+@* El historial y las facturas del vehículo mantienen paginaciones independientes. *@
+@{
+    ViewData["Title"] = "Mis vehículos";
+    var v = Model.Seleccion;
+    var pagHistorial = new Paginacion(Model.Historial.PaginaActual, Model.Historial.Ultima, Model.Historial.TotalRegistros, "historial");
+    var pagFacturas = new Paginacion(Model.Facturas.PaginaActual, Model.Facturas.Ultima, Model.Facturas.TotalRegistros, "facturas");
+}
+<header class="cabecera">
+    <div>
+        <h1>Mi vehículo</h1>
+        <p>Estado de la orden, historial y próximos mantenimientos.</p>
+    </div>
+</header>
+@if (v is null)
+{
+    <section class="tarjeta interior">
+        <p class="vacio"><i aria-hidden="true" class="bi bi-car-front"></i>No tienes vehículos vinculados actualmente.</p>
+        <div class="acciones">
+            <a class="boton secundario" asp-controller="Portal" asp-action="Historial">Consultar mi historial</a>
+            <a class="enlace" href="/facturas">Consultar mis facturas</a>
+        </div>
+    </section>
+}
+else
+{
+    <section class="tarjeta resumen-vehiculo">
+        <span class="auto-icon"><i aria-hidden="true" class="bi bi-car-front"></i></span>
+        <div>
+            <h2>@v.Marca @v.Modelo <small>@v.Anio</small></h2>
+            <span class="placa">@v.Placa</span>
+            <small>· @Formato.Numero(v.KilometrajeActual) km</small>
+        </div>
+        <form method="get" class="selector-auto">
+            <label for="vehiculoId">Mis vehículos</label>
+            <div>
+                <select name="vehiculoId" id="vehiculoId">
+                    @foreach (var auto in Model.Vehiculos)
+                    {
+                        <option value="@auto.Id" selected="@(auto.Id == v.Id)">@auto.Placa · @auto.Marca @auto.Modelo@(auto.Activo ? "" : " (inactivo)")</option>
+                    }
+                </select>
+                <button class="boton secundario">Consultar</button>
+            </div>
+        </form>
+    </section>
+    <section class="tarjeta interior">
+        <div class="seccion-cab sin-borde">
+            <h2>Estado de mi orden</h2>
+            <small class="sub">Última consulta <span data-hora-consulta>@Formato.HoraActual</span></small>
+        </div>
+        <div data-progreso="/portal/progreso?vehiculoId=@v.Id" aria-live="polite">
+            <partial name="_Progreso" model="Model.Actual" />
+        </div>
+        <p class="estado-sondeo" data-estado-sondeo role="status"></p>
+    </section>
+    <section class="tarjeta">
+        <div class="seccion-cab">
+            <h2>Próximos mantenimientos</h2>
+        </div>
+        <partial name="_Alertas" model="Model.Alertas" />
+    </section>
+    <section class="tarjeta">
+        <div class="seccion-cab">
+            <h2>Historial de servicios</h2>
+            <a class="enlace" href="/vehiculos/@v.Id/historial">Ver historial <i aria-hidden="true" class="bi bi-arrow-right"></i></a>
+        </div>
+        <partial name="_Historial" model="Model.Historial.Elementos" />
+        <partial name="_Paginacion" model="pagHistorial" />
+    </section>
+    <section class="tarjeta">
+        <div class="seccion-cab">
+            <h2>Facturas del vehículo</h2>
+            <a class="enlace" href="/facturas">Todas mis facturas <i aria-hidden="true" class="bi bi-arrow-right"></i></a>
+        </div>
+        <partial name="_TablaFacturas" model="Model.Facturas.Elementos" />
+        <partial name="_Paginacion" model="pagFacturas" />
+    </section>
+}

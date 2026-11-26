@@ -1,0 +1,219 @@
+@model VistaOrden
+@* El estado de la orden, la factura vigente y el rol determinan las operaciones disponibles. *@
+@{
+    var o = Model.Orden;
+    var f = Model.Factura;
+    var libre = f is null && Estados.Abierta(o.Estado);
+    var url = $"/ordenes/{o.Id}";
+    var portal = User.IsInRole(Roles.Cliente);
+    ViewData["Title"] = o.Numero;
+    var siguiente = o.Estado switch
+    {
+        Estados.Recibida => ("diagnostico", "Iniciar diagnóstico"),
+        Estados.Diagnostico => ("reparacion", "Iniciar reparación"),
+        Estados.Reparacion => ("lista", "Marcar lista para entrega"),
+        _ => ("", "")
+    };
+}
+<a class="volver" href="@(portal ? "/portal" : Model.RutaLista ?? "/ordenes")"><i aria-hidden="true" class="bi bi-arrow-left"></i> @(portal ? "Mi portal" : "Órdenes de trabajo")</a>
+<header class="cabecera">
+    <div>
+        <h1>Orden @o.Numero</h1>
+        <p>@o.Motivo</p>
+    </div>
+    <partial name="_Estado" model="o.Estado" />
+</header>
+<div class="detalle-grid">
+    <div>
+        <section class="tarjeta interior">
+            <h2>Datos de ingreso</h2>
+            <dl class="ficha-grid">
+                <div>
+                    <dt>Cliente</dt>
+                    <dd>@o.ClienteNombre</dd>
+                </div>
+                <div>
+                    <dt>Vehículo</dt>
+                    <dd>
+                        <span class="placa">@o.Placa</span>
+                        @if (Model.Vehiculo is { } v)
+                        {
+                            <span class="bajo">@v.Marca @v.Modelo @v.Anio</span>
+                        }
+                    </dd>
+                </div>
+                <div>
+                    <dt>Fecha de ingreso</dt>
+                    <dd>@Formato.Fecha(o.FechaCreacion)</dd>
+                </div>
+                <div>
+                    <dt>Kilometraje</dt>
+                    <dd>@Formato.Numero(o.KmIngreso) km</dd>
+                </div>
+                <div>
+                    <dt>Mecánico</dt>
+                    <dd>@(o.MecanicoNombre ?? "Sin asignar")</dd>
+                </div>
+                @if (o.FechaEntrega.HasValue)
+                {
+                    <div>
+                        <dt>Entrega</dt>
+                        <dd>@Formato.Fecha(o.FechaEntrega.Value)</dd>
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(o.MotivoCancelacion))
+                {
+                    <div>
+                        <dt>Motivo de cancelación</dt>
+                        <dd>@o.MotivoCancelacion</dd>
+                    </div>
+                }
+            </dl>
+        </section>
+        <section class="tarjeta interior">
+            <div class="seccion-cab sin-borde">
+                <h2>Diagnóstico</h2>
+                @if (User.EsTecnico() && libre && Estados.EnTrabajo(o.Estado))
+                {
+                    <a class="enlace" href="@url/diagnostico">Editar diagnóstico</a>
+                }
+            </div>
+            <p class="texto-largo">@(string.IsNullOrWhiteSpace(o.ObservacionesDiagnostico) ? "Sin observaciones registradas." : o.ObservacionesDiagnostico)</p>
+            @if (o.CodigosObd.Count > 0)
+            {
+                <ul class="lista-codigos">
+                    @foreach (var c in o.CodigosObd)
+                    {
+                        <li><b>@c.Clave</b> @c.Descripcion</li>
+                    }
+                </ul>
+            }
+        </section>
+        <section class="tarjeta">
+            <div class="seccion-cab">
+                <h2>Servicios y repuestos</h2>
+                @if (User.EsTecnico() && libre && Estados.EnTrabajo(o.Estado))
+                {
+                    <a class="enlace" href="@url/lineas/nueva"><i aria-hidden="true" class="bi bi-plus-lg"></i> Agregar línea</a>
+                }
+            </div>
+            @if (o.Detalles.Count == 0)
+            {
+                <p class="vacio">La orden todavía no tiene líneas.</p>
+            }
+            else
+            {
+                <div class="tabla-scroll" tabindex="0" aria-label="Líneas de la orden">
+                    <table class="tabla">
+                        <thead>
+                            <tr>
+                                <th>Descripción</th>
+                                <th>Cant.</th>
+                                <th>Precio unitario</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var l in o.Detalles)
+                            {
+                                <tr>
+                                    <td>
+                                        @if (User.EsTecnico() && libre && Estados.EnTrabajo(o.Estado))
+                                        {
+                                            <a href="@url/lineas/@l.Id/editar">@l.Descripcion</a>
+                                        }
+                                        else
+                                        {
+                                            @l.Descripcion
+                                        }
+                                        <small class="bajo">@l.Tipo</small>
+                                    </td>
+                                    <td>@Formato.Numero(l.Cantidad)</td>
+                                    <td>@Formato.Dinero(l.PrecioUnitario)</td>
+                                    <td>@Formato.Dinero(l.TotalLinea)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="total-fila">
+                    <span>Subtotal de la orden</span>
+                    <strong>@Formato.Dinero(o.Subtotal)</strong>
+                </div>
+            }
+        </section>
+    </div>
+    <div>
+        @if (User.EsCaja())
+        {
+            <section class="tarjeta interior">
+                <h2><i aria-hidden="true" class="bi bi-receipt"></i> Facturación</h2>
+                @if (f is not null)
+                {
+                    <p class="factura-id">
+                        <a href="/facturas/@f.Factura.Id">@f.Factura.Numero</a>
+                        <partial name="_Estado" model="f.Factura.Estado" />
+                    </p>
+                    <partial name="_TotalesFactura" model="f" />
+                    <p class="dato-envio">Correo · @(f.EstadoUltimoEnvio ?? "Sin envío registrado")</p>
+                    <div class="acciones">
+                        <a class="boton secundario" href="/facturas/@f.Factura.Id">Ver factura</a>
+                        @if (f.Factura.Estado == "Pendiente" && o.Estado == Estados.Lista)
+                        {
+                            <a class="boton primario" href="/facturas/@f.Factura.Id/pagar">Registrar pago</a>
+                        }
+                        @if (f.Factura.Estado == "Pagada")
+                        {
+                            <a class="enlace" href="/facturas/@f.Factura.Id/reenviar">Reenviar factura</a>
+                        }
+                    </div>
+                }
+                else if (o.Estado == Estados.Lista && o.Detalles.Count > 0)
+                {
+                    <p class="sub">La orden está lista para facturar.</p>
+                    <a class="boton primario" href="@url/facturar">Generar factura</a>
+                }
+                else
+                {
+                    <p class="sub">Sin factura vigente para esta orden.</p>
+                }
+            </section>
+        }
+        @if (!portal && Estados.Abierta(o.Estado))
+        {
+            <section class="tarjeta interior">
+                <h2>Operaciones de la orden</h2>
+                <div class="acciones vertical">
+                    @if (User.EsTecnico() && libre && siguiente.Item1 != "" && (o.Estado != Estados.Reparacion || o.Detalles.Count > 0))
+                    {
+                        <a class="boton primario" href="@url/estado/@siguiente.Item1">@siguiente.Item2</a>
+                    }
+                    @if (User.EsTecnico() && libre && o.Estado == Estados.Reparacion && o.Detalles.Count == 0)
+                    {
+                        <p class="sub">Agrega un servicio o repuesto para marcar la orden lista para entrega.</p>
+                    }
+                    @if (User.EsCaja() && libre)
+                    {
+                        <a class="boton secundario" href="@url/asignar">Asignar mecánico</a>
+                    }
+                    @if (User.EsCaja() && o.Estado == Estados.Lista && f?.Factura.Estado == "Pagada")
+                    {
+                        <a class="boton primario" href="@url/estado/entregar">Entregar vehículo</a>
+                    }
+                    @if (User.EsCaja() && libre && o.Estado != Estados.Lista)
+                    {
+                        <a class="enlace peligro" href="@url/estado/cancelar">Cancelar orden</a>
+                    }
+                    @if (User.IsInRole(Roles.Mecanico) && o.Estado == Estados.Lista)
+                    {
+                        <p class="sub">La orden está lista para que recepción procese la entrega.</p>
+                    }
+                </div>
+            </section>
+        }
+        <section class="tarjeta interior">
+            <h2>Historial del vehículo</h2>
+            <a class="enlace" href="/vehiculos/@o.VehiculoId/historial">Consultar servicios <i aria-hidden="true" class="bi bi-arrow-right"></i></a>
+        </section>
+    </div>
+</div>

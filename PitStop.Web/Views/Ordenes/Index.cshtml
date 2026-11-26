@@ -1,0 +1,57 @@
+@model ListaOrdenes
+@{
+    ViewData["Title"] = User.IsInRole(Roles.Mecanico) ? "Mis órdenes" : "Órdenes de trabajo";
+    var filtro = Model.Filtro;
+    var limpiar = Context.Request.Query.Count > 0;
+}
+<header class="cabecera">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+    </div>
+    @if (User.EsCaja())
+    {
+        <a href="/ordenes/nueva" class="boton primario"><i aria-hidden="true" class="bi bi-plus-lg"></i> Nueva orden</a>
+    }
+</header>
+<section class="tarjeta">
+    <form class="filtros" method="get" asp-action="Index">
+        <div class="campo">
+            <label for="placa">Placa</label>
+            <input id="placa" name="placa" value="@filtro.Placa" maxlength="20" placeholder="Buscar placa" />
+        </div>
+        <div class="campo">
+            <label for="estado">Estado</label>
+            <select name="estado" id="estado">
+                <option value="">Todos</option>
+                @foreach (var estado in Estados.Todos)
+                {
+                    <option selected="@(filtro.Estado == estado)">@estado</option>
+                }
+            </select>
+        </div>
+        <div class="campo">
+            <label for="desde">Desde</label>
+            <input type="date" id="desde" name="fechaDesde" value="@Formato.Iso(filtro.FechaDesde)" />
+        </div>
+        <div class="campo">
+            <label for="hasta">Hasta</label>
+            <input type="date" id="hasta" name="fechaHasta" value="@Formato.Iso(filtro.FechaHasta)" />
+        </div>
+        <button class="boton secundario" type="submit"><i aria-hidden="true" class="bi bi-search"></i> Buscar</button>
+        @if (limpiar)
+        {
+            <a class="enlace" asp-action="Index">Limpiar</a>
+        }
+    </form>
+    @if (Model.Resultado is { } resultado)
+    {
+        <partial name="_TablaOrdenes" model="new TablaOrdenes(resultado.Elementos, Model.RutaLista)" />
+        <partial name="_Paginacion" model="new Paginacion(resultado.PaginaActual, resultado.Ultima, resultado.TotalRegistros)" />
+    }
+    else
+    {
+        <div class="interior">
+            <div asp-validation-summary="All" class="errores" role="alert"></div>
+        </div>
+    }
+</section>

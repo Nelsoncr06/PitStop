@@ -1,0 +1,15 @@
+@model Aviso
+@{
+    ViewData["Title"] = Model.Codigo switch
+    {
+        403 => "Acceso restringido",
+        404 => "Registro no disponible",
+        _ => "No se completó la solicitud"
+    };
+}
+<section class="tarjeta aviso">
+    <i class="bi bi-exclamation-circle icono-grande" aria-hidden="true"></i>
+    <h1>@ViewData["Title"]</h1>
+    <p>@Model.Mensaje</p>
+    <a class="boton primario" href="/">Volver al inicio</a>
+</section>

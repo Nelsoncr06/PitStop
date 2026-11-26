@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using PitStop.Entidades.Modelos;
@@ -47,12 +47,19 @@ namespace PitStop.Datos.Contexto
 
         public DbSet<IntentoEnvioCorreo> IntentosEnvioCorreo { get; set; }
 
+
         public DbSet<SesionUsuario> SesionesUsuario { get; set; }
 
         // Método para indicarle a Entity Framework cómo identificar y relacionar las entidades.
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<PitStop.Entidades.Modelos.Factura>(entidad =>
+        {
+            entidad.HasIndex(f => f.FacturaSustituidaId).IsUnique().HasFilter("[FacturaSustituidaId] IS NOT NULL");
+            entidad.HasOne<PitStop.Entidades.Modelos.Factura>().WithMany().HasForeignKey(f => f.FacturaSustituidaId).OnDelete(Microsoft.EntityFrameworkCore.DeleteBehavior.NoAction);
+            entidad.HasOne<PitStop.Entidades.Modelos.Pago>().WithMany().HasForeignKey(f => f.PagoReconocidoId).OnDelete(Microsoft.EntityFrameworkCore.DeleteBehavior.NoAction);
+        });
 
             // D6: persistencia de sesiones para RF-01 y RN-17.
             modelBuilder.Entity<SesionUsuario>(sesion =>

@@ -1,0 +1,33 @@
+@model IReadOnlyList<Orden>
+@* El personal y el cliente comparten la tabla de trabajos entregados con sus respectivas rutas de detalle. *@
+@if (Model.Count == 0)
+{
+    <p class="vacio"><i aria-hidden="true" class="bi bi-clock-history"></i>No hay trabajos entregados en este intervalo.</p>
+}
+else
+{
+    <div class="tabla-scroll" tabindex="0" aria-label="Trabajos entregados">
+        <table class="tabla">
+            <thead>
+                <tr>
+                    <th>Entrega</th>
+                    <th>Orden</th>
+                    <th>Servicios y repuestos</th>
+                    <th>Ingreso</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var o in Model)
+                {
+                    var ruta = User.IsInRole(Roles.Cliente) ? "/portal/ordenes/" : "/ordenes/";
+                    <tr>
+                        <td>@(o.FechaEntrega.HasValue ? Formato.Fecha(o.FechaEntrega.Value) : "—")</td>
+                        <td><a class="codigo-link" href="@(ruta + o.Id)">@o.Numero</a></td>
+                        <td>@(o.Detalles.Count > 0 ? string.Join(", ", o.Detalles.Select(x => x.Descripcion)) : o.Motivo)</td>
+                        <td>@Formato.Numero(o.KmIngreso) km</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

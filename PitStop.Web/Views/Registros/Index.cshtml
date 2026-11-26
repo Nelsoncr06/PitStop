@@ -1,0 +1,79 @@
+@model ListaRegistros
+@* La definición del recurso aporta las columnas y las acciones disponibles para esta lista. *@
+@{
+    var r = Model.Recurso;
+    ViewData["Title"] = r.Nombre;
+}
+<header class="cabecera">
+    <div>
+        <h1>@r.Nombre</h1>
+    </div>
+    <div class="acciones">
+        @if (User.IsInRole(Roles.Admin) && r.Clave == "obd")
+        {
+            <a class="boton secundario" href="/registros/obd/inicializar">Inicializar catálogo</a>
+        }
+        @if (Model.PuedeCrear)
+        {
+            <a href="/registros/@r.Clave/nuevo" class="boton primario"><i aria-hidden="true" class="bi bi-plus-lg"></i> Registrar @r.Singular</a>
+        }
+    </div>
+</header>
+<section class="tarjeta">
+    <form class="filtros" method="get">
+        <div class="campo">
+            <label for="buscar">Buscar en @r.Nombre.ToLower(Formato.CostaRica)</label>
+            <input type="search" id="buscar" name="buscar" value="@Model.Buscar" placeholder="Escribe para buscar" />
+        </div>
+        <button class="boton secundario"><i aria-hidden="true" class="bi bi-search"></i> Buscar</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Buscar))
+        {
+            <a class="enlace" href="/registros/@r.Clave">Limpiar</a>
+        }
+    </form>
+    @if (Model.Lista.Elementos.Count == 0)
+    {
+        <p class="vacio"><i aria-hidden="true" class="bi bi-@r.Icono"></i>No hay registros que coincidan con la consulta.</p>
+    }
+    else
+    {
+        <div class="tabla-scroll" tabindex="0" aria-label="@r.Nombre">
+            <table class="tabla">
+                <thead>
+                    <tr>
+                        @foreach (var c in r.Columnas)
+                        {
+                            <th>@c.Etiqueta</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var fila in Model.Lista.Elementos)
+                    {
+                        <tr>
+                            @foreach (var c in r.Columnas)
+                            {
+                                var valor = fila.Celda(c);
+                                <td>
+                                    @if (c == r.Columnas[0])
+                                    {
+                                        <a class="codigo-link" href="/registros/@r.Clave/@fila.Texto("id")">@valor</a>
+                                    }
+                                    else if (c.Formato == "estado")
+                                    {
+                                        <partial name="_Estado" model="valor" />
+                                    }
+                                    else
+                                    {
+                                        @valor
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <partial name="_Paginacion" model="new Paginacion(Model.Lista.PaginaActual, Model.Lista.Ultima, Model.Lista.TotalRegistros)" />
+</section>

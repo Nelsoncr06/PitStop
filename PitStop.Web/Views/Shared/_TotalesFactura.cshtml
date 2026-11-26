@@ -1,0 +1,15 @@
+@model DetalleFactura
+<dl class="totales">
+    <div>
+        <dt>Subtotal</dt>
+        <dd>@Formato.Dinero(Model.Subtotal)</dd>
+    </div>
+    <div>
+        <dt>IVA (@Formato.Numero(Model.PorcentajeIva) %)</dt>
+        <dd>@Formato.Dinero(Model.MontoIva)</dd>
+    </div>
+    <div class="gran-total">
+        <dt>Total</dt>
+        <dd>@Formato.Dinero(Model.Factura.Total)</dd>
+    </div>
+</dl>

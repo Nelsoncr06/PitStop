@@ -6,12 +6,12 @@ using Microsoft.EntityFrameworkCore;
 using PitStop.Datos.Contexto;
 using PitStop.Entidades.Modelos;
 
+// Crea las cuentas de demostración de PitStop y verifica las que ya existen.
 namespace PitStop.Datos.Inicializacion
 {
     /// <summary>
     /// F2, plan página 8, pasos 5 y 6: cuentas sintéticas mediante Identity.
     /// No agrega campos ni tablas al modelo. No modifica cuentas existentes.
-    /// Los registros Cliente y Vehiculo se prepararán en el siguiente paso.
     /// </summary>
     public static class CuentasDemostracion
     {
@@ -21,6 +21,7 @@ namespace PitStop.Datos.Inicializacion
             RoleManager<IdentityRole<int>> gestorRoles,
             string? contrasena)
         {
+            // Limita la carga a las bases de datos permitidas para PitStop.
             string nombreBase = contexto.Database.GetDbConnection().Database;
             string[] basesPermitidas = { "PitStopDB", "PitStopDB_Pruebas" };
 
@@ -35,6 +36,7 @@ namespace PitStop.Datos.Inicializacion
                 throw new InvalidOperationException("No se pudo conectar a la base de datos.");
             }
 
+            // Comprueba que el modelo coincida con las migraciones y que estén aplicadas.
             if (contexto.Database.HasPendingModelChanges()
                 || (await contexto.Database.GetPendingMigrationsAsync()).Any())
             {
@@ -56,6 +58,7 @@ namespace PitStop.Datos.Inicializacion
             await using var transaccion = await contexto.Database.BeginTransactionAsync();
 
             // Comparte el bloqueo de los inicializadores existentes.
+            // SQL Server mantiene el bloqueo exclusivo hasta que termina la transacción.
             await contexto.Database.ExecuteSqlRawAsync("""
                 DECLARE @resultado int;
                 EXEC @resultado = sys.sp_getapplock
@@ -67,6 +70,7 @@ namespace PitStop.Datos.Inicializacion
                     THROW 51010, N'No se pudo obtener el bloqueo de inicialización.', 1;
                 """);
 
+            // Verifica una sola vez cada rol requerido antes de procesar las cuentas.
             foreach (string rol in perfiles.Select(perfil => perfil.Rol).Distinct())
             {
                 if (!await gestorRoles.RoleExistsAsync(rol))
@@ -81,6 +85,7 @@ namespace PitStop.Datos.Inicializacion
 
             foreach (var perfil in perfiles)
             {
+                // Busca por correo para poder ejecutar la carga varias veces sin duplicar cuentas.
                 var existente = await gestorUsuarios.FindByEmailAsync(perfil.Correo);
                 if (existente is not null)
                 {
@@ -88,9 +93,13 @@ namespace PitStop.Datos.Inicializacion
                     bool rolCorrecto = roles.Count == 1
                         && string.Equals(roles[0], perfil.Rol, StringComparison.Ordinal);
 
-                    if (!existente.Activo || !rolCorrecto
+                    // Detiene la carga si la cuenta existente difiere del perfil esperado.
+                    if (!existente.Activo
+                        || !rolCorrecto
                         || !await gestorUsuarios.HasPasswordAsync(existente)
-                        || !string.Equals(existente.UserName, perfil.Correo,
+                        || !string.Equals(
+                            existente.UserName,
+                            perfil.Correo,
                             StringComparison.OrdinalIgnoreCase)
                         || !string.Equals(existente.Nombre, perfil.Nombre, StringComparison.Ordinal))
                     {
@@ -104,6 +113,7 @@ namespace PitStop.Datos.Inicializacion
                     continue;
                 }
 
+                // La contraseña de demostración se requiere al crear una cuenta nueva.
                 if (string.IsNullOrWhiteSpace(contrasena))
                 {
                     throw new InvalidOperationException(
@@ -133,11 +143,12 @@ namespace PitStop.Datos.Inicializacion
                 creadas++;
             }
 
-            // Las cinco cuentas y sus roles se confirman o revierten juntas.
+            // Confirma juntas las cuentas nuevas y sus asignaciones de rol.
             await transaccion.CommitAsync();
             return (creadas, existentesVerificadas);
         }
 
+        // Si Identity rechaza la operación, reúne los mensajes de error y detiene la carga.
         private static void ComprobarResultado(IdentityResult resultado, string mensaje)
         {
             if (!resultado.Succeeded)

@@ -1,0 +1,107 @@
+@model Reportes
+@* Los cinco resultados usan el mismo período y los totales que calcula la API. *@
+@{
+    ViewData["Title"] = "Reportes";
+}
+<header class="cabecera">
+    <div>
+        <h1>Reportes del taller</h1>
+        <p>Selecciona un período de hasta doce meses con fechas de Costa Rica.</p>
+    </div>
+</header>
+<section class="tarjeta">
+    <form method="get" class="filtros">
+        <div class="campo">
+            <label for="fechaDesde">Desde</label>
+            <input type="date" name="fechaDesde" id="fechaDesde" required value="@Formato.Iso(Model.Desde)" />
+        </div>
+        <div class="campo">
+            <label for="fechaHasta">Hasta</label>
+            <input type="date" name="fechaHasta" id="fechaHasta" required value="@Formato.Iso(Model.Hasta)" />
+        </div>
+        <button class="boton primario">Consultar</button>
+    </form>
+    <div asp-validation-summary="All" class="errores" role="alert"></div>
+</section>
+@if (ViewData.ModelState.IsValid)
+{
+    <div class="metricas dos">
+        <div class="metrica">
+            <span class="icon-chip azul"><i aria-hidden="true" class="bi bi-receipt"></i></span>
+            <strong>@Formato.Dinero(Model.Facturado.Monto)</strong>
+            <span>Ingresos facturados · @Model.Facturado.Cantidad @(Model.Facturado.Cantidad == 1 ? "comprobante" : "comprobantes")</span>
+        </div>
+        <div class="metrica" id="ingresos-pagados">
+            <span class="icon-chip verde"><i aria-hidden="true" class="bi bi-wallet2"></i></span>
+            <strong>@Formato.Dinero(Model.Pagado.Monto)</strong>
+            <span>Ingresos pagados · @Model.Pagado.Cantidad @(Model.Pagado.Cantidad == 1 ? "pago" : "pagos")</span>
+        </div>
+    </div>
+    <div class="dos-columnas">
+        <section class="tarjeta interior" id="ordenes-por-estado">
+            <h2>Órdenes por estado</h2>
+            @if (Model.Estados.Count == 0)
+            {
+                <p class="vacio">Sin órdenes en el período.</p>
+            }
+            <ul class="filas">
+                @foreach (var e in Model.Estados)
+                {
+                    <li>
+                        <partial name="_Estado" model="e.Estado" />
+                        <b>@e.Cantidad</b>
+                    </li>
+                }
+            </ul>
+        </section>
+        <section class="tarjeta interior">
+            <h2>Reparaciones frecuentes</h2>
+            @if (Model.Reparaciones.Count == 0)
+            {
+                <p class="vacio">Sin reparaciones en el período.</p>
+            }
+            <ul class="filas">
+                @foreach (var r in Model.Reparaciones)
+                {
+                    <li>
+                        <span>@r.Servicio</span>
+                        <b>@r.Ordenes @(r.Ordenes == 1 ? "orden" : "órdenes")</b>
+                    </li>
+                }
+            </ul>
+        </section>
+    </div>
+    <section class="tarjeta">
+        <div class="seccion-cab">
+            <h2>Facturas pendientes</h2>
+        </div>
+        @if (Model.Pendientes.Count == 0)
+        {
+            <p class="vacio">Sin facturas pendientes en el período.</p>
+        }
+        else
+        {
+            <div class="tabla-scroll" tabindex="0" aria-label="Facturas pendientes">
+                <table class="tabla">
+                    <thead>
+                        <tr>
+                            <th>Factura</th>
+                            <th>Emisión</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var f in Model.Pendientes)
+                        {
+                            <tr>
+                                <td><a href="/facturas/@f.Id">@f.Numero</a></td>
+                                <td>@Formato.Fecha(f.FechaEmisionUtc)</td>
+                                <td>@Formato.Dinero(f.Total)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Documentación de PitStop API con ejemplos de autenticación, órdenes de trabajo y facturación del taller.">
+    <meta name="theme-color" content="#101e2d">
+    <title>PitStop API | Documentación</title>
+    <link rel="stylesheet" href="portada-api/portada.css">
+    <script src="portada-api/portada.js" defer></script>
+</head>
+<body>
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <header class="cabecera">
+        <div class="ancho barra">
+            <a class="marca" href="#inicio" aria-label="PitStop API, inicio">
+                <span class="trazos" aria-hidden="true"><span></span><span></span><span></span></span>
+                <span class="marca-texto">PitStop <span>API</span></span>
+            </a>
+            <nav class="menu" aria-label="Navegación de la portada">
+                <a href="#autenticacion">Autenticación</a>
+                <a href="#rutas">Rutas principales</a>
+            </nav>
+        </div>
+    </header>
+
+    <main id="contenido" tabindex="-1">
+        <section class="portada" id="inicio" aria-labelledby="titulo" tabindex="-1">
+            <div class="ancho presentacion">
+                <div>
+                    <h1 id="titulo">Documentación<br>de la API</h1>
+                    <p class="introduccion">Consulta rutas, permisos y ejemplos de solicitudes para integrar PitStop con otra aplicación.</p>
+                    <div class="botones">
+                        <a class="boton primario" href="#referencia">Ver referencia de la API</a>
+                        <button class="boton secundario" type="button" data-copiar-url hidden>Copiar URL base</button>
+                    </div>
+                    <p class="estado" id="estado-copia" role="status"></p>
+                    <div class="copia-manual" id="copia-manual" hidden>
+                        <label for="url-base">URL base de PitStop API</label>
+                        <input id="url-base" type="url" readonly>
+                    </div>
+                </div>
+
+                <figure class="muestra">
+                    <figcaption>
+                        <span class="llamada"><span class="metodo get">GET</span> <code>/api/ordenes</code></span>
+                        <span class="etiqueta-muestra">Solicitud y respuesta de ejemplo</span>
+                    </figcaption>
+                    <p class="encabezado-ejemplo"><code>Authorization: Bearer &lt;token&gt;</code></p>
+                    <pre><code>{
+  <span class="clave">"elementos"</span>: [],
+  <span class="clave">"pagina"</span>: <span class="valor">1</span>,
+  <span class="clave">"tamanoPagina"</span>: <span class="valor">20</span>,
+  <span class="clave">"totalRegistros"</span>: <span class="valor">0</span>,
+  <span class="clave">"totalPaginas"</span>: <span class="valor">0</span>
+}</code></pre>
+                </figure>
+            </div>
+        </section>
+
+        <div class="ancho cuerpo">
+            <section id="rutas" aria-labelledby="titulo-rutas" tabindex="-1">
+                <h2 id="titulo-rutas">Rutas principales</h2>
+                <div class="tarjetas">
+                    <article>
+                        <h3>Autenticación</h3>
+                        <p class="llamada"><span class="metodo post">POST</span> <code>/api/auth/login</code></p>
+                        <p>Obtén un token para consultar recursos protegidos.</p>
+                    </article>
+                    <article>
+                        <h3>Órdenes de trabajo</h3>
+                        <p class="llamada"><span class="metodo get">GET</span> <code>/api/ordenes</code></p>
+                        <p>Consulta órdenes según los permisos de la cuenta.</p>
+                    </article>
+                    <article>
+                        <h3>Facturación</h3>
+                        <p class="llamada"><span class="metodo get">GET</span> <code>/api/facturas/{id}/pdf</code></p>
+                        <p>Descarga el comprobante de una factura autorizada.</p>
+                    </article>
+                </div>
+            </section>
+
+            <nav class="recursos" aria-label="Recursos de la API">
+                <span>Recursos</span>
+                <a href="openapi/v1.json" data-openapi hidden>Contrato OpenAPI</a>
+                <a href="portada-api/referencia.postman_collection.json" download="PitStop_API_Referencia.postman_collection.json">Colección de Postman</a>
+            </nav>
+
+            <section class="referencia" id="referencia" aria-labelledby="titulo-referencia" tabindex="-1">
+                <h2 id="titulo-referencia">Referencia de la API</h2>
+                <div class="guia">
+                    <section id="autenticacion" aria-labelledby="titulo-autenticacion" tabindex="-1">
+                        <h3 id="titulo-autenticacion">Inicia sesión</h3>
+                        <p>Envía <code>correo</code> y <code>contrasena</code> como JSON a <code>POST /api/auth/login</code> con una cuenta de PitStop.</p>
+                    </section>
+                    <section aria-labelledby="titulo-token">
+                        <h3 id="titulo-token">Usa el token</h3>
+                        <p>Incluye el valor de <code>token</code> en el encabezado de tus solicitudes a rutas protegidas.</p>
+                        <code class="ejemplo">Authorization: Bearer &lt;token&gt;</code>
+                    </section>
+                    <section aria-labelledby="titulo-sesion">
+                        <h3 id="titulo-sesion">Comprueba la sesión</h3>
+                        <p><code>GET /api/auth/sesion</code> devuelve <code>204</code> para una sesión válida. El acceso a órdenes y facturas depende del rol y de los permisos de consulta.</p>
+                    </section>
+                </div>
+            </section>
+        </div>
+    </main>
+</body>
+</html>
