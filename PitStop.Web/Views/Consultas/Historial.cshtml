@@ -1,0 +1,45 @@
+@model Historial
+@{
+    var v = Model.Vehiculo;
+    var q = Context.Request.Query;
+    var cliente = User.IsInRole(Roles.Cliente);
+    var volver = cliente ? Url.Action("Historial", "Portal") :
+    v is null ? "/ordenes" : $"/registros/vehiculos/{v.Id}";
+    var etiqueta = cliente ? "Vehículos con historial" : v?.Placa ?? "Órdenes de trabajo";
+    var descripcion = v is null ? Model.Ordenes.Elementos.FirstOrDefault()?.Placa : $"{v.Placa} · {v.Marca} {v.Modelo} {v.Anio}";
+    ViewData["Title"] = "Historial de servicios";
+}
+<a class="volver" href="@volver"><i class="bi bi-arrow-left" aria-hidden="true"></i> @etiqueta</a>
+<header class="cabecera">
+    <div>
+        <h1>Historial de servicios</h1>
+        @if (descripcion is not null)
+        {
+            <p>@descripcion</p>
+        }
+    </div>
+</header>
+<section class="tarjeta">
+    <form class="filtros" method="get">
+        <div class="campo">
+            <label for="desde">Desde</label>
+            <input type="date" id="desde" name="fechaDesde" value="@q["fechaDesde"]" />
+        </div>
+        <div class="campo">
+            <label for="hasta">Hasta</label>
+            <input type="date" id="hasta" name="fechaHasta" value="@q["fechaHasta"]" />
+        </div>
+        <button class="boton secundario">Filtrar</button>
+    </form>
+    @if (ViewData.ModelState.IsValid)
+    {
+        <partial name="_Historial" model="Model.Ordenes.Elementos" />
+        <partial name="_Paginacion" model="new Paginacion(Model.Ordenes.PaginaActual, Model.Ordenes.Ultima, Model.Ordenes.TotalRegistros)" />
+    }
+    else
+    {
+        <div class="interior">
+            <div asp-validation-summary="All" class="errores" role="alert"></div>
+        </div>
+    }
+</section>

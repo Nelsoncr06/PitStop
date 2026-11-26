@@ -1,0 +1,26 @@
+@model Orden
+@* El portal actualiza este fragmento al consultar la orden sin recargar el resto de la página. *@
+@if (Model is null)
+{
+    <p class="vacio">Este vehículo todavía no tiene órdenes visibles.</p>
+}
+else
+{
+    var indice = Array.IndexOf(Estados.Progreso, Model.Estado);
+    <div class="progreso-titulo">
+        <a class="codigo-link" href="/portal/ordenes/@Model.Id">@Model.Numero</a>
+        <partial name="_Estado" model="Model.Estado" />
+    </div>
+    @if (indice >= 0)
+    {
+        <ol class="pasos">
+            @for (int i = 0; i < Estados.Progreso.Length; i++)
+            {
+                <li class="@(i <= indice ? "hecho" : "")" aria-current="@(i == indice ? "step" : null)">
+                    <i aria-hidden="true" class="bi @(i < indice ? "bi-check-circle-fill" : i == indice ? "bi-record-circle-fill" : "bi-circle")"></i>
+                    <span>@Estados.Progreso[i]</span>
+                </li>
+            }
+        </ol>
+    }
+}

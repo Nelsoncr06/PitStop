@@ -1,0 +1,175 @@
+@model Panel
+@* El panel muestra los accesos de cada rol y relaciona los indicadores mensuales con el mismo período en reportes. *@
+@{
+    var admin = User.IsInRole(Roles.Admin);
+    var tecnico = User.IsInRole(Roles.Mecanico);
+    ViewData["Title"] = "Panel de trabajo";
+    string titulo = admin ? "Administrador" : tecnico ? "Mis órdenes de trabajo" : "Recepción";
+    var acciones = new (string Url, string Texto, string Icono, string Color)[]
+    {
+        ("/registros/clientes/nuevo", "Nuevo cliente", "person-plus", "azul"),
+        ("/registros/vehiculos/nuevo", "Registrar vehículo", "car-front", "verde"),
+        ("/ordenes/nueva", "Nueva orden", "clipboard-plus", "ambar"),
+        ("/facturas?estado=Pendiente", "Registrar pago", "credit-card", "violeta")
+    };
+}
+<header class="cabecera">
+    <div>
+        <h1>@titulo</h1>
+        <p>@(admin ? "Resumen general del taller" : tecnico ? "Órdenes asignadas y apoyo al diagnóstico" : "Gestión de clientes, vehículos y órdenes")</p>
+    </div>
+    @if (admin)
+    {
+        <a class="boton primario" href="/ordenes/nueva"><i aria-hidden="true" class="bi bi-plus-lg"></i> Nueva orden</a>
+    }
+</header>
+@if (admin)
+{
+    var estados = Model.Estados;
+    var totalOrdenes = estados.Sum(e => e.Cantidad);
+    var metricas = new (string Url, string Label, string Value, string Icon, string Color, string Periodo)[]
+    {
+        (Model.RutaReportes + "#ordenes-por-estado", "Órdenes de trabajo", Formato.Numero(totalOrdenes), "clipboard2-check", "azul", "Este mes"),
+        ("/registros/clientes", "Clientes registrados", Formato.Numero(Model.Clientes), "people", "verde", "Total"),
+        ("/registros/vehiculos", "Vehículos registrados", Formato.Numero(Model.Vehiculos), "car-front", "ambar", "Total"),
+        (Model.RutaReportes + "#ingresos-pagados", "Ingresos cobrados", Formato.Dinero(Model.Cobros!.Monto), "wallet2", "violeta", "Este mes")
+    };
+    <div class="metricas">
+        @foreach (var m in metricas)
+        {
+            <a class="metrica" href="@m.Url">
+                <div class="metrica-cab">
+                    <span class="icon-chip @m.Color"><i aria-hidden="true" class="bi bi-@m.Icon"></i></span>
+                    <span>@m.Periodo</span>
+                </div>
+                <strong>@m.Value</strong>
+                <span>@m.Label</span>
+            </a>
+        }
+    </div>
+    <div class="dos-columnas graficas">
+        <section class="tarjeta interior">
+            <h2>Órdenes por estado</h2>
+            <p class="leyenda-tiempo">Este mes</p>
+            @if (totalOrdenes == 0)
+            {
+                <p class="vacio">Aún no hay órdenes en el período.</p>
+            }
+            else
+            {
+                <div class="anillo-wrap">
+                    <div class="anillo">
+                        <canvas width="175" height="175" data-anillo aria-hidden="true"></canvas>
+                        <strong>@totalOrdenes<small>órdenes</small></strong>
+                    </div>
+                    <ul class="leyenda">
+                        @foreach (var e in estados)
+                        {
+                            <li data-cantidad="@e.Cantidad" data-color="@Formato.Color(e.Estado)">
+                                <span class="punto @Formato.Color(e.Estado)"></span>
+                                <span>@e.Estado</span>
+                                <b>@e.Cantidad</b>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+        </section>
+        <section class="tarjeta interior">
+            <h2>Actividad del taller</h2>
+            <p class="leyenda-tiempo">Órdenes creadas por mes</p>
+            <div class="actividad">
+                <canvas data-barras width="440" height="116" aria-hidden="true"></canvas>
+                <ul class="meses">
+                    @foreach (var mes in Model.Meses ?? [])
+                    {
+                        <li data-cantidad="@mes.Cantidad">
+                            <b>@mes.Cantidad</b>
+                            <span>@mes.Mes</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </section>
+    </div>
+}
+else if (!tecnico)
+{
+    <div class="atajos">
+        @foreach (var a in acciones)
+        {
+            <a href="@a.Url" class="atajo @a.Color">
+                <i class="bi bi-@a.Icono" aria-hidden="true"></i>
+                <span>@a.Texto</span>
+                <i class="bi bi-arrow-up-right flecha" aria-hidden="true"></i>
+            </a>
+        }
+    </div>
+}
+@if (tecnico)
+{
+    <div class="dos-columnas mecanico">
+        <section class="tarjeta">
+            <div class="seccion-cab">
+                <h2>Órdenes asignadas</h2>
+                <a class="enlace" href="/ordenes">Ver todas <i aria-hidden="true" class="bi bi-arrow-right"></i></a>
+            </div>
+            @if (Model.Ordenes.Elementos.Count == 0)
+            {
+                <p class="vacio">No tienes órdenes asignadas.</p>
+            }
+            @foreach (var o in Model.Ordenes.Elementos)
+            {
+                <a class="fila-orden" href="/ordenes/@o.Id">
+                    <div>
+                        <b>@o.Numero</b>
+                        <span>@o.Placa · @o.ClienteNombre</span>
+                        <small>@o.Motivo</small>
+                    </div>
+                    <partial name="_Estado" model="o.Estado" />
+                </a>
+            }
+        </section>
+        <section class="tarjeta interior">
+            <h2>Diagnóstico OBD-II</h2>
+            <form method="get" class="busqueda-rapida">
+                <label for="codigo">Código o descripción</label>
+                <div>
+                    <input name="codigo" id="codigo" value="@Model.Busqueda" placeholder="Ej. P0301" />
+                    <button class="boton primario">Buscar</button>
+                </div>
+            </form>
+            @if (Model.Codigos.Count == 0)
+            {
+                <p class="vacio">Sin coincidencias en el catálogo.</p>
+            }
+            @foreach (var c in Model.Codigos)
+            {
+                <a class="resultado-obd" href="/registros/obd/@c.Id">
+                    <strong><i aria-hidden="true" class="bi bi-cpu"></i> @c.Clave</strong>
+                    <span>@c.Descripcion</span>
+                </a>
+            }
+        </section>
+    </div>
+}
+else
+{
+    <section class="tarjeta">
+        <div class="seccion-cab">
+            <h2>Últimas órdenes de trabajo</h2>
+            <a href="/ordenes" class="enlace">Ver todas <i aria-hidden="true" class="bi bi-arrow-right"></i></a>
+        </div>
+        @if (!admin)
+        {
+            <div class="pestanas">
+                <a href="/ordenes">Todas</a>
+                @foreach (var e in Estados.Progreso.Take(4))
+                {
+                    <a href="@("/ordenes?estado=" + Uri.EscapeDataString(e))">@e</a>
+                }
+            </div>
+        }
+        <partial name="_TablaOrdenes" model="new TablaOrdenes(Model.Ordenes.Elementos)" />
+    </section>
+}

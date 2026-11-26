@@ -1,0 +1,168 @@
+@model VistaFactura
+@* El seguimiento distingue el pago de la factura, el estado del envío y la entrega de la orden.*@
+@{
+    var d = Model.Detalle;
+    var f = d.Factura;
+    var ruta = $"/facturas/{f.Id}";
+    ViewData["Title"] = f.Numero;
+    var caja = User.EsCaja();
+    var pagada = f.Estado == "Pagada";
+    var listaParaEntrega = Model.EstadoOrden == Estados.Lista;
+}
+<a class="volver" href="/facturas"><i aria-hidden="true" class="bi bi-arrow-left"></i> Facturas</a>
+<header class="cabecera cabecera-factura">
+    <div>
+        <h1>Factura @f.Numero</h1>
+        <p>Emisión · @Formato.FechaHora(f.FechaEmision) (hora de Costa Rica)</p>
+    </div>
+    <a class="boton secundario" href="@ruta/pdf"><i aria-hidden="true" class="bi bi-download"></i> Descargar PDF</a>
+</header>
+<div class="detalle-grid">
+    <div>
+        <section class="tarjeta interior">
+            <div class="seccion-cab sin-borde">
+                <h2>Datos de emisión</h2>
+            </div>
+            @if (d.Cabecera is { } c)
+            {
+                <dl class="ficha-grid">
+                    <div>
+                        <dt>Cliente</dt>
+                        <dd>@c.Nombre</dd>
+                    </div>
+                    <div>
+                        <dt>Identificación</dt>
+                        <dd>@c.Identificacion</dd>
+                    </div>
+                    <div>
+                        <dt>Correo de la factura</dt>
+                        <dd>@c.Correo</dd>
+                    </div>
+                    <div>
+                        <dt>Vehículo</dt>
+                        <dd>@c.Placa</dd>
+                    </div>
+                    <div>
+                        <dt>Orden</dt>
+                        <dd><a href="@(caja ? "/ordenes/" : "/portal/ordenes/")@f.OrdenId">@c.NumeroOrden</a></dd>
+                    </div>
+                    @if (!string.IsNullOrEmpty(c.DatosTaller))
+                    {
+                        <div>
+                            <dt>Taller</dt>
+                            <dd>@c.DatosTaller</dd>
+                        </div>
+                    }
+                </dl>
+            }
+            else
+            {
+                <p class="sub">El comprobante histórico no incluye una cabecera detallada.</p>
+            }
+            @if (d.MotivoAnulacion is not null)
+            {
+                <p>Motivo de anulación · @d.MotivoAnulacion</p>
+            }
+            @if (d.FacturaSustituidaId.HasValue)
+            {
+                <p>Reemisión de la <a href="/facturas/@d.FacturaSustituidaId">factura anterior</a>. Pago reconocido #@d.PagoReconocidoId.</p>
+            }
+        </section>
+        <section class="tarjeta">
+            <div class="seccion-cab">
+                <h2>Detalle facturado</h2>
+            </div>
+            <div class="tabla-scroll" tabindex="0" aria-label="Detalle facturado">
+                <table class="tabla partidas-factura">
+                    <thead>
+                        <tr>
+                            <th>Descripción</th>
+                            <th>Cant.</th>
+                            <th>Precio unitario</th>
+                            <th>Importe</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var l in d.Lineas)
+                        {
+                            <tr>
+                                <td>@l.Descripcion</td>
+                                <td>@Formato.Numero(l.Cantidad)</td>
+                                <td>@Formato.Dinero(l.PrecioUnitario)</td>
+                                <td>@Formato.Dinero(l.TotalLinea)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="interior">
+                <partial name="_TotalesFactura" model="d" />
+            </div>
+        </section>
+    </div>
+    <div>
+        <section class="tarjeta interior">
+            <h2>Seguimiento</h2>
+            <dl class="totales">
+                <div>
+                    <dt>Factura</dt>
+                    <dd><partial name="_Estado" model="f.Estado" /></dd>
+                </div>
+                <div>
+                    <dt>Último envío por correo</dt>
+                    <dd>
+                        @if (d.EstadoUltimoEnvio is { } estadoEnvio)
+                        {
+                            <partial name="_Estado" model="estadoEnvio" />
+                        }
+                        else
+                        {
+                            <span class="sub">Sin envío registrado</span>
+                        }
+                    </dd>
+                </div>
+                @if (Model.EstadoOrden is { } estadoOrden)
+                {
+                    <div>
+                        <dt>Orden de trabajo</dt>
+                        <dd><partial name="_Estado" model="estadoOrden" /></dd>
+                    </div>
+                }
+            </dl>
+            @if (caja && pagada && d.EstadoUltimoEnvio == "Fallido")
+            {
+                <p class="dato-envio">El pago quedó registrado. Puedes solicitar el reenvío de la factura.</p>
+            }
+            <div class="acciones vertical">
+                @if (caja && f.Estado == "Pendiente" && listaParaEntrega)
+                {
+                    <a class="boton primario" href="@ruta/pagar">Registrar pago</a>
+                }
+                @if (caja && pagada)
+                {
+                    @if (listaParaEntrega)
+                    {
+                        <a class="boton primario" asp-controller="Ordenes" asp-action="Estado" asp-route-id="@f.OrdenId"
+                            asp-route-paso="entregar">Entregar vehículo</a>
+                    }
+                    <a class="boton secundario" href="@ruta/reenviar">Reenviar factura</a>
+                }
+                <a class="enlace" href="@ruta"><i aria-hidden="true" class="bi bi-arrow-clockwise"></i> Actualizar estado</a>
+            </div>
+        </section>
+        @if (User.IsInRole(Roles.Admin) && ((f.Estado == "Pendiente" && Model.EstadoOrden != Estados.Entregada) || (pagada && listaParaEntrega)))
+        {
+            <section class="tarjeta interior">
+                <h2>Administración del comprobante</h2>
+                @if (f.Estado == "Pendiente")
+                {
+                    <a class="enlace peligro" href="@ruta/administrar/anular">Anular factura</a>
+                }
+                else
+                {
+                    <a class="enlace" href="@ruta/administrar/reemitir">Reemitir y reconocer pago</a>
+                }
+            </section>
+        }
+    </div>
+</div>

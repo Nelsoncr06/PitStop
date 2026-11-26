@@ -1,0 +1,167 @@
+@model VistaIngresoOrden
+@* El ingreso avanza desde la selección del cliente y del vehículo hasta la confirmación de la orden. *@
+@{
+    ViewData["Title"] = "Nueva orden de trabajo";
+    var cliente = Model.Cliente;
+    var vehiculo = Model.Vehiculo;
+}
+<a class="volver" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> Órdenes de trabajo</a>
+<header class="cabecera">
+    <div>
+        <h1>Nueva orden de trabajo</h1>
+    </div>
+</header>
+
+@if (cliente is not null && vehiculo is not null)
+{
+    <section class="tarjeta interior ingreso-orden" aria-labelledby="ingreso-datos">
+        <div class="seccion-cab sin-borde">
+            <h2 id="ingreso-datos">Datos del ingreso</h2>
+            <a class="enlace" asp-action="Nueva" asp-route-clienteId="@(cliente.Activo ? cliente.Id : (int?)null)" asp-route-buscar="@Model.Buscar">
+                @(cliente.Activo ? "Cambiar vehículo" : "Elegir otro cliente")
+            </a>
+        </div>
+        <dl class="ficha-grid">
+            <div>
+                <dt>Cliente</dt>
+                <dd>@cliente.Nombre <span class="bajo">@cliente.Identificacion</span></dd>
+            </div>
+            <div>
+                <dt>Vehículo</dt>
+                <dd>
+                    <span class="placa">@vehiculo.Placa</span>
+                    <span class="bajo">@vehiculo.Marca @vehiculo.Modelo @vehiculo.Anio</span>
+                </dd>
+            </div>
+            <div>
+                <dt>Último kilometraje</dt>
+                <dd>@Formato.Numero(vehiculo.KilometrajeActual) km</dd>
+            </div>
+        </dl>
+        @if (!Model.VehiculoDisponible)
+        {
+            <p class="mensaje" role="alert">El propietario o el vehículo de esta selección cambió. Elige otra opción para abrir la orden.</p>
+        }
+    </section>
+    @if (Model.VehiculoDisponible)
+    {
+        <form method="post" asp-action="Nueva" asp-antiforgery="true" class="tarjeta editor">
+            <input asp-for="Formulario.ClienteId" type="hidden" />
+            <input asp-for="Formulario.VehiculoId" type="hidden" />
+            <input type="hidden" name="buscar" value="@Model.Buscar" />
+            <div asp-validation-summary="All" class="errores" role="alert"></div>
+            <div class="campos-grid">
+                <div class="campo">
+                    <label asp-for="Formulario.KmIngreso">Kilometraje de ingreso</label>
+                    <input asp-for="Formulario.KmIngreso" type="number" min="@vehiculo.KilometrajeActual" max="@int.MaxValue" step="1" required />
+                </div>
+                <div class="campo">
+                    <label asp-for="Formulario.MecanicoId">Mecánico asignado <small>(opcional)</small></label>
+                    <select asp-for="Formulario.MecanicoId">
+                        <option value="">Sin asignar</option>
+                        @foreach (var mecanico in Model.Mecanicos)
+                        {
+                            <option value="@mecanico.Id">@mecanico.Nombre</option>
+                        }
+                    </select>
+                </div>
+                <div class="campo doble">
+                    <label asp-for="Formulario.Motivo">Motivo del ingreso</label>
+                    <textarea asp-for="Formulario.Motivo" rows="4" maxlength="500" required></textarea>
+                </div>
+            </div>
+            <div class="acciones">
+                <button type="submit" class="boton primario">Crear orden</button>
+            </div>
+        </form>
+    }
+}
+else if (cliente is not null && Model.Vehiculos is { } vehiculos)
+{
+    <section class="tarjeta" aria-labelledby="ingreso-vehiculos">
+        <div class="seccion-cab">
+            <div>
+                <h2 id="ingreso-vehiculos">Vehículos de @cliente.Nombre</h2>
+                <span class="bajo">@cliente.Identificacion</span>
+            </div>
+            <a class="boton secundario" asp-controller="Registros" asp-action="Editar" asp-route-tipo="vehiculos" asp-route-clienteId="@cliente.Id">Registrar vehículo</a>
+        </div>
+        @if (vehiculos.Elementos.Count == 0)
+        {
+            <p class="vacio">Este cliente no tiene vehículos activos.</p>
+        }
+        else
+        {
+            <div class="tabla-scroll" tabindex="0" aria-label="Vehículos activos del cliente">
+                <table class="tabla">
+                    <thead>
+                        <tr>
+                            <th scope="col">Placa</th>
+                            <th scope="col">Vehículo</th>
+                            <th scope="col">Kilometraje</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var unidad in vehiculos.Elementos)
+                        {
+                            <tr>
+                                <td><a class="codigo-link" asp-action="Nueva" asp-route-clienteId="@cliente.Id" asp-route-vehiculoId="@unidad.Id" asp-route-buscar="@Model.Buscar">@unidad.Placa</a></td>
+                                <td>@unidad.Marca @unidad.Modelo @unidad.Anio</td>
+                                <td>@Formato.Numero(unidad.KilometrajeActual) km</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="new Paginacion(vehiculos.PaginaActual, vehiculos.Ultima, vehiculos.TotalRegistros)" />
+        }
+    </section>
+    <a class="enlace" asp-action="Nueva" asp-route-buscar="@Model.Buscar">Buscar otro cliente</a>
+}
+else if (Model.Clientes is { } clientes)
+{
+    <section class="tarjeta" aria-labelledby="ingreso-clientes">
+        <div class="seccion-cab">
+            <h2 id="ingreso-clientes">Selecciona un cliente</h2>
+            <a class="boton secundario" asp-controller="Registros" asp-action="Editar" asp-route-tipo="clientes">Registrar cliente</a>
+        </div>
+        <form class="filtros" method="get" asp-action="Nueva">
+            <div class="campo">
+                <label for="buscar-cliente">Nombre, identificación o placa</label>
+                <input id="buscar-cliente" type="search" name="buscar" value="@Model.Buscar" />
+            </div>
+            <button class="boton secundario" type="submit"><i class="bi bi-search" aria-hidden="true"></i> Buscar</button>
+            @if (!string.IsNullOrEmpty(Model.Buscar))
+            {
+                <a class="enlace" asp-action="Nueva">Limpiar</a>
+            }
+        </form>
+        @if (clientes.Elementos.Count == 0)
+        {
+            <p class="vacio">No se encontraron clientes activos para esta búsqueda.</p>
+        }
+        else
+        {
+            <div class="tabla-scroll" tabindex="0" aria-label="Clientes activos">
+                <table class="tabla">
+                    <thead>
+                        <tr>
+                            <th scope="col">Cliente</th>
+                            <th scope="col">Identificación</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ficha in clientes.Elementos)
+                        {
+                            <tr>
+                                <td><a class="codigo-link" asp-action="Nueva" asp-route-clienteId="@ficha.Id" asp-route-buscar="@Model.Buscar">@ficha.Nombre</a></td>
+                                <td>@ficha.Identificacion</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="new Paginacion(clientes.PaginaActual, clientes.Ultima, clientes.TotalRegistros)" />
+        }
+    </section>
+}

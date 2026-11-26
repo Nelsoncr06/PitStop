@@ -1,0 +1,61 @@
+@model VistaDiagnostico
+@* Los códigos ya asociados permanecen visibles mientras el mecánico selecciona los que desea agregar. *@
+@{
+    ViewData["Title"] = "Registrar diagnóstico";
+    var orden = Model.Orden;
+    var seleccionados = Model.Formulario.CodigosObdIds.ToHashSet();
+}
+<a class="volver" asp-action="Detalle" asp-route-id="@orden.Id"><i class="bi bi-arrow-left" aria-hidden="true"></i> Orden @orden.Numero</a>
+<header class="cabecera">
+    <div>
+        <h1>Registrar diagnóstico</h1>
+        <p>@orden.Numero · @orden.Placa</p>
+    </div>
+</header>
+<form method="post" asp-action="Diagnostico" asp-route-id="@orden.Id" asp-antiforgery="true" class="tarjeta editor">
+    <div asp-validation-summary="All" class="errores" role="alert"></div>
+    <div class="campo">
+        <label asp-for="Formulario.Observaciones">Observaciones</label>
+        <textarea asp-for="Formulario.Observaciones" rows="5"></textarea>
+    </div>
+    @if (orden.CodigosObd.Count > 0)
+    {
+        <section class="codigos-asociados" aria-labelledby="diagnostico-registrados">
+            <h2 id="diagnostico-registrados">Códigos asociados</h2>
+            <ul class="lista-codigos">
+                @foreach (var codigo in orden.CodigosObd)
+                {
+                    <li><b>@codigo.Clave</b> @codigo.Descripcion</li>
+                }
+            </ul>
+        </section>
+    }
+    <fieldset class="diagnostico-obd">
+        <legend>Agregar códigos OBD-II</legend>
+        @if (Model.Disponibles.Count == 0)
+        {
+            <p class="sub">El catálogo no tiene más códigos activos para esta orden.</p>
+        }
+        else
+        {
+            <div class="campo" hidden>
+                <label for="filtrar-obd">Filtrar por código o descripción</label>
+                <input id="filtrar-obd" type="search" data-filtro-obd />
+            </div>
+            <div class="opciones-obd">
+                @foreach (var codigo in Model.Disponibles)
+                {
+                    <label class="opcion-obd">
+                        <input type="checkbox" name="Formulario.CodigosObdIds" value="@codigo.Id" checked="@(seleccionados.Contains(codigo.Id))" />
+                        <span><b>@codigo.Clave</b> @codigo.Descripcion</span>
+                    </label>
+                }
+            </div>
+            <p class="sub" role="status" data-obd-sin-resultados hidden>No se encontraron códigos.</p>
+        }
+    </fieldset>
+    <div class="acciones">
+        <button type="submit" class="boton primario">Guardar diagnóstico</button>
+        <a class="boton secundario" asp-action="Detalle" asp-route-id="@orden.Id">Volver a la orden</a>
+    </div>
+</form>

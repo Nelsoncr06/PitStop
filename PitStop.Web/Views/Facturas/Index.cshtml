@@ -1,0 +1,41 @@
+@model Pagina<FilaFactura>
+@{
+    ViewData["Title"] = User.IsInRole(Roles.Cliente) ? "Mis facturas" : "Facturación";
+    var q = Context.Request.Query;
+}
+<header class="cabecera">
+    <h1>@ViewData["Title"]</h1>
+</header>
+<section class="tarjeta">
+    <form class="filtros" method="get">
+        <div class="campo">
+            <label for="numero">Número de factura</label>
+            <input id="numero" name="numero" value="@q["numero"]" placeholder="PIT-…" />
+        </div>
+        <div class="campo">
+            <label for="estado">Estado</label>
+            <select id="estado" name="estado">
+                <option value="">Todos</option>
+                @foreach (var e in new[] { "Pendiente", "Pagada", "Anulada" })
+                {
+                    <option selected="@(q["estado"] == e)">@e</option>
+                }
+            </select>
+        </div>
+        <div class="campo">
+            <label for="desde">Desde</label>
+            <input type="date" id="desde" name="fechaDesde" value="@q["fechaDesde"]" />
+        </div>
+        <div class="campo">
+            <label for="hasta">Hasta</label>
+            <input type="date" id="hasta" name="fechaHasta" value="@q["fechaHasta"]" />
+        </div>
+        <button class="boton secundario"><i aria-hidden="true" class="bi bi-search"></i> Buscar</button>
+        @if (q.Count > 0)
+        {
+            <a class="enlace" href="/facturas">Limpiar</a>
+        }
+    </form>
+    <partial name="_TablaFacturas" model="Model.Elementos" />
+    <partial name="_Paginacion" model="new Paginacion(Model.PaginaActual, Model.Ultima, Model.TotalRegistros)" />
+</section>

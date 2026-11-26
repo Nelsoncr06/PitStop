@@ -1,0 +1,138 @@
+{
+  "info": {
+    "name": "PitStop API · Referencia de la portada",
+    "description": "Configura baseUrl con la dirección local o publicada de PitStop.API, sin la barra final. Las rutas protegidas usan la variable token. Usa una cuenta autorizada en el entorno que estás probando.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:7253"
+    },
+    {
+      "key": "correo",
+      "value": ""
+    },
+    {
+      "key": "contrasena",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "facturaId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Iniciar sesión",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "description": "Completa las variables correo y contrasena con tu cuenta. Copia el valor token de la respuesta en la variable token de la colección.",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{correo}}\",\n  \"contrasena\": \"{{contrasena}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Comprobar la sesión",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/sesion",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "sesion"
+          ]
+        },
+        "description": "Devuelve 204 cuando el token corresponde a una sesión vigente."
+      },
+      "response": []
+    },
+    {
+      "name": "Consultar órdenes",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/ordenes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "ordenes"
+          ]
+        },
+        "description": "Consulta las órdenes visibles para el rol y los permisos de la cuenta."
+      },
+      "response": []
+    },
+    {
+      "name": "Descargar una factura",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/facturas/{{facturaId}}/pdf",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "facturas",
+            "{{facturaId}}",
+            "pdf"
+          ]
+        },
+        "description": "Configura facturaId con el ID de una factura que puedes consultar. En Postman usa la opción de descarga de la respuesta para guardar el PDF."
+      },
+      "response": []
+    }
+  ]
+}

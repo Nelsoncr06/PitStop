@@ -1,0 +1,29 @@
+@model IReadOnlyList<VehiculoConHistorial>
+@* El selector incluye las placas con trabajos entregados al cliente, incluso después de un cambio de propietario. *@
+@{
+    ViewData["Title"] = "Historial de servicios";
+}
+<a class="volver" asp-controller="Portal" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> Mis vehículos</a>
+<header class="cabecera">
+    <h1>Historial de servicios</h1>
+</header>
+<section class="tarjeta interior" aria-label="Vehículos con servicios entregados">
+    @if (Model.Count == 0)
+    {
+        <p class="vacio"><i class="bi bi-clock-history" aria-hidden="true"></i>Todavía no tienes servicios entregados.</p>
+    }
+    else
+    {
+        <h2>Elige un vehículo</h2>
+        <ul class="filas">
+            @foreach (var vehiculo in Model)
+            {
+                <li>
+                    <span class="placa">@vehiculo.Placa</span>
+                    <a class="enlace" asp-controller="Consultas" asp-action="Historial" asp-route-id="@vehiculo.Id"
+                        aria-label="Ver historial de @vehiculo.Placa">Ver historial <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                </li>
+            }
+        </ul>
+    }
+</section>

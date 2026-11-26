@@ -1,0 +1,35 @@
+@model IReadOnlyList<Alerta>
+@{
+    ViewData["Title"] = "Mantenimiento preventivo";
+    var q = Context.Request.Query;
+}
+<header class="cabecera">
+    <div>
+        <h1>Mantenimiento preventivo</h1>
+        <p>Alertas por kilometraje o fecha de vencimiento.</p>
+    </div>
+</header>
+<section class="tarjeta">
+    <form class="filtros" method="get">
+        <div class="campo">
+            <label for="vehiculoId">ID de vehículo</label>
+            <input type="number" min="1" name="vehiculoId" id="vehiculoId" value="@q["vehiculoId"]" />
+        </div>
+        <div class="campo">
+            <label for="estado">Estado</label>
+            <select id="estado" name="estado">
+                <option value="">Todos</option>
+                @foreach (var e in new[] { "Próximo", "Vencido", "Cerrada" })
+                {
+                    <option selected="@(q["estado"] == e)">@e</option>
+                }
+            </select>
+        </div>
+        <button class="boton secundario">Filtrar</button>
+        @if (q.Count > 0)
+        {
+            <a class="enlace" href="/alertas">Limpiar</a>
+        }
+    </form>
+    <partial name="_Alertas" model="Model" />
+</section>

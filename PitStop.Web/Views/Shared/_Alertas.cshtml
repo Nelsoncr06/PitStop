@@ -1,0 +1,39 @@
+@model IReadOnlyList<Alerta>
+@if (Model.Count == 0)
+{
+    <p class="vacio"><i aria-hidden="true" class="bi bi-bell"></i>No hay alertas de mantenimiento para esta consulta.</p>
+}
+else
+{
+    <div class="tabla-scroll" tabindex="0" aria-label="Alertas de mantenimiento">
+        <table class="tabla">
+            <thead>
+                <tr>
+                    <th>Servicio</th>
+                    @if (!User.IsInRole(Roles.Cliente))
+                    {
+                        <th>Vehículo</th>
+                    }
+                    <th>Estado</th>
+                    <th>Vence en km</th>
+                    <th>Fecha de vencimiento</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var a in Model)
+                {
+                    <tr>
+                        <td>@a.Servicio</td>
+                        @if (!User.IsInRole(Roles.Cliente))
+                        {
+                            <td><a href="/registros/vehiculos/@a.VehiculoId">Vehículo #@a.VehiculoId</a></td>
+                        }
+                        <td><partial name="_Estado" model="a.Estado" /></td>
+                        <td>@(a.KmVencimiento.HasValue ? Formato.Numero(a.KmVencimiento.Value) : "—")</td>
+                        <td>@(a.FechaVencimiento?.ToString("dd/MM/yyyy", Formato.CostaRica) ?? "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,86 @@
+@model Editor
+@* Los campos y sus errores provienen del mismo editor para los formularios de taller y administración. *@
+@{
+    ViewData["Title"] = Model.Titulo;
+}
+<a class="volver" href="@Model.Volver"><i aria-hidden="true" class="bi bi-arrow-left"></i> Volver</a>
+<header class="cabecera">
+    <div>
+        <h1>@Model.Titulo</h1>
+        @if (!string.IsNullOrEmpty(Model.Contexto))
+        {
+            <p>@Model.Contexto</p>
+        }
+    </div>
+</header>
+<form method="post" asp-antiforgery="true" class="tarjeta editor" data-confirmar="@Model.Confirmacion">
+    @if (Model.Version is not null)
+    {
+        <input type="hidden" name="version" value="@Model.Version" />
+    }
+    <div asp-validation-summary="ModelOnly" class="errores" role="alert"></div>
+    <div class="campos-grid">
+        @foreach (var campo in Model.Campos)
+        {
+            var id = "f-" + campo.Clave;
+            var valor = Model.Valor(campo.Clave);
+            var error = ViewData.ModelState.TryGetValue(campo.Clave, out var entrada) && entrada.Errors.Count > 0;
+            var tipo = campo.Tipo switch
+            {
+                "entero" or "importe" => "number",
+                _ => campo.Tipo
+            };
+            <div class="campo @(campo.Tipo == "area" ? "doble" : "")">
+                <label for="@id">
+                    @campo.Etiqueta
+                    @if (!campo.Obligatorio)
+                    {
+                        <small>(opcional)</small>
+                    }
+                </label>
+                @if (campo.Tipo == "select")
+                {
+                    if (campo.Opciones?.Count > 12)
+                    {
+                        <input type="search" class="buscar-opcion" data-buscar-opcion="@id" aria-label="Filtrar opciones de @campo.Etiqueta" placeholder="Filtrar opciones…" />
+                    }
+                    <select id="@id" name="@campo.Clave" required="@campo.Obligatorio" aria-invalid="@(error ? "true" : null)" aria-describedby="@(id)-ayuda">
+                        <option value="">@(campo.Obligatorio ? "Seleccionar…" : "Sin seleccionar")</option>
+                        @foreach (var op in (campo.Opciones ?? []))
+                        {
+                            <option value="@op.Valor" selected="@(valor == op.Valor)">@op.Etiqueta</option>
+                        }
+                    </select>
+                }
+                else if (campo.Tipo == "area")
+                {
+                    <textarea rows="3" id="@id" name="@campo.Clave" required="@campo.Obligatorio" aria-invalid="@(error ? "true" : null)" aria-describedby="@(id)-ayuda">@valor</textarea>
+                }
+                else
+                {
+                    <input id="@id" type="@tipo" name="@campo.Clave" value="@(campo.Tipo == "password" ? null : valor)"
+                        required="@campo.Obligatorio" min="@campo.Min" max="@campo.Max" step="@(campo.Tipo == "importe" ? "0.01" : null)"
+                        pattern="@campo.Patron" autocomplete="@(campo.Tipo == "password" ? "new-password" : null)"
+                        aria-invalid="@(error ? "true" : null)" aria-describedby="@(id)-ayuda" />
+                }
+                <div id="@(id)-ayuda">
+                    @if (campo.Ayuda is not null)
+                    {
+                        <small class="ayuda">@campo.Ayuda</small>
+                    }
+                    @if (error)
+                    {
+                        foreach (var e in entrada!.Errors)
+                        {
+                            <span class="error-campo">@e.ErrorMessage</span>
+                        }
+                    }
+                </div>
+            </div>
+        }
+    </div>
+    <div class="acciones">
+        <button type="submit" class="boton primario">@Model.Boton</button>
+        <a class="boton secundario" href="@Model.Volver">Volver</a>
+    </div>
+</form>

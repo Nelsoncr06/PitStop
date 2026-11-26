@@ -1,0 +1,29 @@
+@model Paginacion
+@using Microsoft.AspNetCore.WebUtilities
+@* Cada enlace conserva los filtros y cambia únicamente el parámetro de la lista que se está consultando. *@
+@{
+    string Enlace(int pagina)
+    {
+        var parametros = Context.Request.Query.Where(q => q.Key != Model.Parametro)
+            .ToDictionary(q => q.Key, q => (string?)q.Value.ToString());
+        parametros[Model.Parametro] = pagina.ToString();
+        return QueryHelpers.AddQueryString(Context.Request.PathBase + Context.Request.Path, parametros);
+    }
+}
+@if (Model.Total > 0 || Model.Actual > 1)
+{
+    <nav class="paginas" aria-label="Paginación de @Model.Parametro">
+        <span>@Model.Total @(Model.Total == 1 ? "registro" : "registros")</span>
+        <div>
+            @if (Model.Actual > 1)
+            {
+                <a href="@Enlace(Model.Actual - 1)" aria-label="Página anterior"><i aria-hidden="true" class="bi bi-chevron-left"></i></a>
+            }
+            <span>Página @Model.Actual de @Model.Ultima</span>
+            @if (Model.Actual < Model.Ultima)
+            {
+                <a href="@Enlace(Model.Actual + 1)" aria-label="Página siguiente"><i aria-hidden="true" class="bi bi-chevron-right"></i></a>
+            }
+        </div>
+    </nav>
+}

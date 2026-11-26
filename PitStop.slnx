@@ -7,4 +7,5 @@
   <Project Path="PitStop.Entidades/PitStop.Entidades.csproj" />
   <Project Path="PitStop.LogicaNegocio/PitStop.LogicaNegocio.csproj" />
   <Project Path="PitStop.Pruebas/PitStop.Pruebas.csproj" Id="c8e5dec5-929d-44cc-9435-d180c84ba92e" />
+  <Project Path="PitStop.Web/PitStop.Web.csproj" />
 </Solution>
