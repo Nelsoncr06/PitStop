@@ -7,7 +7,8 @@
         var parametros = Context.Request.Query.Where(q => q.Key != Model.Parametro)
             .ToDictionary(q => q.Key, q => (string?)q.Value.ToString());
         parametros[Model.Parametro] = pagina.ToString();
-        return QueryHelpers.AddQueryString(Context.Request.PathBase + Context.Request.Path, parametros);
+        var ruta = QueryHelpers.AddQueryString(Context.Request.PathBase + Context.Request.Path, parametros);
+        return Model.Ancla is null ? ruta : $"{ruta}#{Model.Ancla}";
     }
 }
 @if (Model.Total > 0 || Model.Actual > 1)

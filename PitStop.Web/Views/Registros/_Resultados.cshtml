@@ -1,0 +1,56 @@
+@model ResultadosRegistros
+@{
+    var r = Model.Recurso;
+    var lista = Model.Lista;
+    var estado = Model.Activos ? "activos" : "inactivos";
+    var volver = $"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}";
+    var paginacion = new Paginacion(lista.PaginaActual, lista.Ultima, lista.TotalRegistros,
+        Model.Activos ? "pagina" : "paginaInactivos", Model.Activos ? null : "registros-inactivos");
+}
+@if (lista.Elementos.Count == 0)
+{
+    <p class="vacio"><i aria-hidden="true" class="bi bi-@r.Icono"></i>No hay registros @estado que coincidan con la consulta.</p>
+}
+else
+{
+    <div class="tabla-scroll" tabindex="0" aria-label="@r.Nombre (@estado)">
+        <table class="tabla">
+            <thead>
+                <tr>
+                    @foreach (var c in r.Columnas)
+                    {
+                        <th scope="col">@c.Etiqueta</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var fila in lista.Elementos)
+                {
+                    <tr>
+                        @foreach (var c in r.Columnas)
+                        {
+                            var valor = fila.Celda(c);
+                            <td>
+                                @if (c == r.Columnas[0])
+                                {
+                                    <a class="codigo-link" asp-controller="Registros" asp-action="Ficha"
+                                       asp-route-tipo="@r.Clave" asp-route-id="@fila.Texto("id")"
+                                       asp-route-volver="@volver">@valor</a>
+                                }
+                                else if (c.Formato == "estado")
+                                {
+                                    <partial name="_Estado" model="valor" />
+                                }
+                                else
+                                {
+                                    @valor
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+<partial name="_Paginacion" model="paginacion" />

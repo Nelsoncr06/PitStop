@@ -1000,6 +1000,28 @@ textarea {
     background: #f8fbff;
 }
 
+.registros-titulo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 13px 20px;
+    font-size: 14px;
+}
+
+.registros-inactivos {
+    background: #f5f7fa;
+}
+
+.registros-inactivos .registros-titulo {
+    background: #e8edf3;
+    color: #344960;
+}
+
+.registros-inactivos .tabla tbody tr:hover {
+    background: #edf2f7;
+}
+
 .partidas-factura :is(th, td):nth-child(n+2) {
     text-align: right;
     white-space: nowrap;
@@ -1243,6 +1265,64 @@ textarea {
     margin-top: 10px;
     color: #925020;
     font-size: 12px;
+}
+
+.estado-solicitudes {
+    position: fixed;
+    z-index: 30;
+    inset-inline-end: 1rem;
+    inset-block-end: max(1rem, env(safe-area-inset-bottom));
+    max-width: min(24rem, calc(100vw - 2rem));
+    pointer-events: none;
+}
+
+.carga-ventana:not([hidden]):not(:empty) {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 12px 16px;
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--tinta);
+    font-weight: 650;
+    box-shadow: 0 5px 20px #17253826;
+}
+
+.carga-error:empty {
+    display: none;
+}
+
+.carga-ventana.carga-error:not(:empty) {
+    margin-top: 8px;
+    border-inline-start: 4px solid #a13430;
+}
+
+.estado-sondeo[data-cargando] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--azul);
+}
+
+.carga-icono, .estado-sondeo[data-cargando]::before {
+    content: "";
+    flex: none;
+    width: 1.15em;
+    height: 1.15em;
+    border: 2px solid #dae8fa;
+    border-top-color: var(--azul);
+    border-radius: 50%;
+    animation: carga-giro .8s linear infinite;
+}
+
+form[aria-busy="true"] button[type="submit"],
+form[aria-busy="true"] button:not([type]) {
+    cursor: progress;
+}
+
+@keyframes carga-giro {
+    to { transform: rotate(360deg); }
 }
 
 .aviso {
@@ -1594,5 +1674,8 @@ textarea {
     * {
         scroll-behavior: auto!important;
         transition: none!important;
+    }
+    .carga-icono, .estado-sondeo[data-cargando]::before {
+        animation: none;
     }
 }

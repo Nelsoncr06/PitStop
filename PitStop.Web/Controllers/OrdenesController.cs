@@ -143,6 +143,11 @@ public sealed class OrdenesController(PitStopApi api, Selectores selectores) : C
             return View(datos);
         }
 
+        if (formulario.KmIngreso is >= 0 && formulario.KmIngreso < datos.Vehiculo!.KilometrajeActual)
+            ModelState.AddModelError("Formulario.KmIngreso", "El kilometraje de ingreso debe ser al menos el último registrado para este vehículo.");
+        if (formulario.MecanicoId is > 0 && datos.Mecanicos.All(m => m.Id != formulario.MecanicoId))
+            ModelState.AddModelError("Formulario.MecanicoId", "Selecciona un mecánico disponible.");
+
         if (ModelState.IsValid)
         {
             try

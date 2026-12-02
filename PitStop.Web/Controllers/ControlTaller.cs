@@ -17,19 +17,25 @@ public abstract class ControlTaller(PitStopApi api) : Controller
             return View("Editor", editor);
 
         var body = editor.Leer(await Request.ReadFormAsync(ct), ModelState);
-        if (ModelState.IsValid)
+        if (!ModelState.IsValid)
         {
-            try
-            {
-                return await guardar(body);
-            }
-            catch (ErrorApi error) when (error.DeFormulario)
-            {
-                editor.Anotar(error, ModelState);
-                Response.StatusCode = error.Status;
-            }
+            Response.StatusCode = StatusCodes.Status400BadRequest;
+            return View("Editor", editor);
         }
-        return View("Editor", editor);
+
+        try
+        {
+            var resultado = await guardar(body);
+            if (!ModelState.IsValid)
+                Response.StatusCode = StatusCodes.Status400BadRequest;
+            return resultado;
+        }
+        catch (ErrorApi error) when (error.DeFormulario)
+        {
+            editor.Anotar(error, ModelState);
+            Response.StatusCode = error.Status;
+            return View("Editor", editor);
+        }
     }
 
     // Conserva el estado HTTP y agrega a la vista los mensajes devueltos por la API.

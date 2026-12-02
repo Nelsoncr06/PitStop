@@ -31,5 +31,12 @@
             <a class="enlace" href="/alertas">Limpiar</a>
         }
     </form>
-    <partial name="_Alertas" model="Model" />
+    @if (ViewData.ModelState.IsValid)
+    {
+        <partial name="_Alertas" model="Model" />
+    }
+    else
+    {
+        <div asp-validation-summary="All" class="errores" role="alert"></div>
+    }
 </section>

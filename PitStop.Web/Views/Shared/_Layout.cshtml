@@ -45,6 +45,7 @@
         <link rel="stylesheet" href="~/vendor/bootstrap-icons.min.css" />
         <link rel="stylesheet" href="~/css/taller.css" asp-append-version="true" />
         <script src="~/js/taller.js" asp-append-version="true" defer></script>
+        <script src="~/js/solicitudes.js" asp-append-version="true" defer></script>
     </head>
     <body>
         <a class="saltar" href="#contenido">Ir al contenido</a>
@@ -76,7 +77,7 @@
                             <strong title="@nombre">@nombre</strong>
                             <small>@rol</small>
                         </div>
-                        <form method="post" action="/cuenta/salir" asp-antiforgery="true">
+                        <form method="post" action="/cuenta/salir" asp-antiforgery="true" data-mensaje-carga="Cerrando sesión…">
                             <button class="salir" title="Cerrar sesión" aria-label="Cerrar sesión"><i aria-hidden="true" class="bi bi-box-arrow-right"></i></button>
                         </form>
                     </div>
@@ -102,5 +103,16 @@
                 @RenderBody()
             </main>
         }
+        <div class="estado-solicitudes">
+            <div role="status" aria-atomic="true">
+                <div class="carga-ventana" data-carga-ventana hidden>
+                    <span class="carga-icono" aria-hidden="true"></span>
+                    <span data-carga-texto></span>
+                </div>
+            </div>
+            <div role="alert" aria-atomic="true">
+                <p class="carga-ventana carga-error" data-error-descarga></p>
+            </div>
+        </div>
     </body>
 </html>

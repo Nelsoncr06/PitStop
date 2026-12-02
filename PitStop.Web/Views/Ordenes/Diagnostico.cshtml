@@ -13,7 +13,10 @@
     </div>
 </header>
 <form method="post" asp-action="Diagnostico" asp-route-id="@orden.Id" asp-antiforgery="true" class="tarjeta editor">
-    <div asp-validation-summary="All" class="errores" role="alert"></div>
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="errores" role="alert"></div>
+    }
     <div class="campo">
         <label asp-for="Formulario.Observaciones">Observaciones</label>
         <textarea asp-for="Formulario.Observaciones" rows="5"></textarea>

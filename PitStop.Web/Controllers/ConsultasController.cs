@@ -41,6 +41,14 @@ public sealed class ConsultasController(PitStopApi api) : ControlTaller(api)
     [HttpGet("alertas"), Authorize(Roles = Roles.Personal)]
     public async Task<IActionResult> Alertas(int? vehiculoId, string? estado, CancellationToken ct)
     {
+        if (!ModelState.IsValid || vehiculoId is <= 0)
+        {
+            if (vehiculoId is <= 0)
+                ModelState.AddModelError(nameof(vehiculoId), "Indica un identificador de vehículo mayor a cero.");
+            Response.StatusCode = StatusCodes.Status400BadRequest;
+            return View(Array.Empty<Alerta>());
+        }
+
         var alertas = await Api.Get<List<Alerta>>(Ruta("api/alertas", ("vehiculoId", vehiculoId), ("estado", estado)), ct);
         return View(alertas);
     }

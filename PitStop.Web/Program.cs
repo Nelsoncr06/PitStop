@@ -90,6 +90,8 @@ builder.Services.AddControllersWithViews(options =>
     options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
     options.ModelBindingMessageProvider.SetAttemptedValueIsInvalidAccessor(
         (valor, campo) => $"El valor «{valor}» de {campo} no es válido.");
+    options.ModelBindingMessageProvider.SetNonPropertyAttemptedValueIsInvalidAccessor(
+        valor => $"El valor «{valor}» no es válido.");
 });
 
 var app = builder.Build();

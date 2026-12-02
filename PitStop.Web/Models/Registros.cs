@@ -10,6 +10,7 @@ public sealed record Recurso(string Clave, string Nombre, string Singular, strin
     string? BuscarApi, Columna[] Columnas)
 {
     public bool EsCatalogo => Clave is "obd" or "servicios";
+    public bool PermiteConsultarInactivos => Clave is "clientes" or "vehiculos" or "usuarios";
     public static Recurso? De(string tipo) => Todos.FirstOrDefault(r => r.Clave == tipo);
 
     public static readonly Recurso[] Todos =
@@ -76,6 +77,9 @@ public static class DatosRegistro
     public static bool Activo(this JsonElement dato) =>
         dato.TryGetProperty("activo", out var activo) && activo.ValueKind == JsonValueKind.True;
 
+    public static bool Inactivo(this JsonElement dato) =>
+        dato.TryGetProperty("activo", out var activo) && activo.ValueKind == JsonValueKind.False;
+
     public static string Celda(this JsonElement dato, Columna columna)
     {
         if (!dato.TryGetProperty(columna.Clave, out var valor) || valor.ValueKind == JsonValueKind.Null)
@@ -91,8 +95,13 @@ public static class DatosRegistro
     }
 }
 
-// Agrupa el recurso, la página de resultados y el permiso de alta.
-public sealed record ListaRegistros(Recurso Recurso, Pagina<JsonElement> Lista, string? Buscar, bool PuedeCrear);
+public sealed record ListaRegistros(Recurso Recurso, string? Buscar, bool PuedeCrear,
+    Pagina<JsonElement> Activos, Pagina<JsonElement>? Inactivos)
+{
+    public bool MostrarInactivos => Inactivos is not null;
+}
+
+public sealed record ResultadosRegistros(Recurso Recurso, Pagina<JsonElement> Lista, bool Activos);
 
 // Entrega a la ficha el registro consultado y el permiso de edición.
-public sealed record FichaRegistro(Recurso Recurso, JsonElement Dato, bool PuedeEditar);
+public sealed record FichaRegistro(Recurso Recurso, JsonElement Dato, bool PuedeEditar, string Volver);

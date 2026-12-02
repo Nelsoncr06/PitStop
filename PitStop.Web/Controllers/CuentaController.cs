@@ -52,6 +52,10 @@ public sealed class CuentaController(PitStopApi api, SesionesWeb sesiones) : Con
                 Response.StatusCode = error.Status;
             }
         }
+        else
+        {
+            Response.StatusCode = StatusCodes.Status400BadRequest;
+        }
         form.Contrasena = "";
         return View(form);
     }
