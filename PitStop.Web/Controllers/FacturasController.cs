@@ -14,9 +14,25 @@ public sealed class FacturasController(PitStopApi api) : ControlTaller(api)
     public async Task<IActionResult> Index(string? numero, string? estado, DateOnly? fechaDesde, DateOnly? fechaHasta,
         int pagina = 1, CancellationToken ct = default)
     {
+        if (fechaDesde > fechaHasta)
+            ModelState.AddModelError("", "La fecha inicial debe ser anterior o igual a la fecha final.");
+        if (!ModelState.IsValid)
+        {
+            Response.StatusCode = StatusCodes.Status400BadRequest;
+            return View(new Pagina<FilaFactura>());
+        }
+
         var path = Ruta("api/facturas", ("numero", numero?.Trim()), ("estado", estado), ("fechaDesde", fechaDesde),
             ("fechaHasta", fechaHasta), ("pagina", Math.Max(1, pagina)), ("tamanoPagina", 16));
-        return View(await Api.Get<Pagina<FilaFactura>>(path, ct));
+        try
+        {
+            return View(await Api.Get<Pagina<FilaFactura>>(path, ct));
+        }
+        catch (ErrorApi error) when (error.Status == StatusCodes.Status400BadRequest)
+        {
+            AnotarErrorFormulario(error);
+            return View(new Pagina<FilaFactura>());
+        }
     }
 
     // Añade el estado de la orden para las cuentas autorizadas a entregar el vehículo.

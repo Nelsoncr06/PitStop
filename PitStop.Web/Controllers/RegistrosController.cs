@@ -11,6 +11,8 @@ namespace PitStop.Web.Controllers;
 [Route("registros"), Authorize(Roles = Roles.Personal)]
 public sealed class RegistrosController(PitStopApi api, Selectores selectores) : ControlTaller(api)
 {
+    private const int TamanoPagina = 20;
+
     // Restringe el acceso a las fichas y a las cuentas de usuario según el rol.
     private bool PuedeVer(Recurso recurso) => recurso.Clave switch
     {
@@ -21,49 +23,104 @@ public sealed class RegistrosController(PitStopApi api, Selectores selectores) :
     private bool PuedeEditar(Recurso recurso) =>
         recurso.Clave is "clientes" or "vehiculos" ? User.EsCaja() : User.IsInRole(Roles.Admin);
 
-    // Pagina las cuentas en la web y usa la paginación de la API para los demás registros.
+    // Consulta cada estado por separado para conservar la búsqueda y la paginación de ambos grupos.
     [HttpGet("{tipo}")]
-    public async Task<IActionResult> Index(string tipo, string? buscar, int pagina = 1, CancellationToken ct = default)
+    public async Task<IActionResult> Index(string tipo, string? buscar, int pagina = 1,
+        bool mostrarInactivos = false, int paginaInactivos = 1, CancellationToken ct = default)
     {
         var recurso = Recurso.De(tipo);
         if (recurso is null)
             return NotFound();
         if (!PuedeVer(recurso))
             return Forbid();
+
+        mostrarInactivos = mostrarInactivos && recurso.PermiteConsultarInactivos;
+        if (!ModelState.IsValid)
+        {
+            Response.StatusCode = StatusCodes.Status400BadRequest;
+            return View(new ListaRegistros(recurso, buscar, PuedeEditar(recurso), new(),
+                mostrarInactivos ? new() : null));
+        }
+
+        buscar = buscar?.Trim();
         pagina = Math.Max(1, pagina);
-        Pagina<JsonElement> lista;
+        paginaInactivos = Math.Max(1, paginaInactivos);
+        Pagina<JsonElement> activos;
+        Pagina<JsonElement>? inactivos = null;
         if (tipo == "usuarios")
         {
             var usuarios = await Api.Get<List<JsonElement>>(recurso.Ruta, ct);
-            var datos = usuarios.Where(u => string.IsNullOrWhiteSpace(buscar) ||
-                recurso.Columnas.Any(c => u.Texto(c.Clave).Contains(buscar.Trim(), StringComparison.OrdinalIgnoreCase))).ToList();
-            var indice = Math.Min(pagina, Math.Max(1, (datos.Count + 19) / 20));
-            lista = new()
-            {
-                Elementos = datos.Skip((indice - 1) * 20).Take(20).ToList(),
-                PaginaApi = indice,
-                TamanoPagina = 20,
-                TotalRegistros = datos.Count
-            };
+            var datos = usuarios.Where(u => string.IsNullOrEmpty(buscar) ||
+                recurso.Columnas.Any(c => u.Texto(c.Clave).Contains(buscar, StringComparison.OrdinalIgnoreCase)));
+            activos = PaginarUsuarios(datos.Where(u => u.Activo()), pagina);
+            if (mostrarInactivos)
+                inactivos = PaginarUsuarios(datos.Where(u => u.Inactivo()), paginaInactivos);
         }
         else
         {
-            lista = await Api.Get<Pagina<JsonElement>>(Ruta(recurso.Ruta, (recurso.BuscarApi!, buscar?.Trim()),
-                ("pagina", pagina), ("tamanoPagina", 20)), ct);
+            var consultaActivos = ListarPorEstado(recurso, buscar, true, pagina, ct);
+            if (mostrarInactivos)
+            {
+                var consultaInactivos = ListarPorEstado(recurso, buscar, false, paginaInactivos, ct);
+                await Task.WhenAll(consultaActivos, consultaInactivos);
+                inactivos = await consultaInactivos;
+            }
+            activos = await consultaActivos;
         }
-        return View(new ListaRegistros(recurso, lista, buscar, PuedeEditar(recurso)));
+
+        if (pagina > activos.Ultima || (inactivos is not null && paginaInactivos > inactivos.Ultima))
+            return RedirectToAction(nameof(Index), new
+            {
+                tipo, buscar, mostrarInactivos = mostrarInactivos ? true : (bool?)null,
+                pagina = Math.Min(pagina, activos.Ultima),
+                paginaInactivos = inactivos is null ? (int?)null : Math.Min(paginaInactivos, inactivos.Ultima)
+            });
+
+        return View(new ListaRegistros(recurso, buscar, PuedeEditar(recurso), activos, inactivos));
+    }
+
+    private async Task<Pagina<JsonElement>> ListarPorEstado(Recurso recurso, string? buscar, bool activo,
+        int pagina, CancellationToken ct)
+    {
+        var filtroActivo = recurso.PermiteConsultarInactivos ? activo : (bool?)null;
+        var lista = await Api.Get<Pagina<JsonElement>>(Ruta(recurso.Ruta, (recurso.BuscarApi!, buscar),
+            ("activo", filtroActivo), ("pagina", pagina), ("tamanoPagina", TamanoPagina)), ct);
+        if (filtroActivo.HasValue && lista.Elementos.Any(fila => activo ? !fila.Activo() : !fila.Inactivo()))
+            throw new ErrorApi(502, "La API devolvió registros de otro estado.");
+        return lista;
+    }
+
+    private static Pagina<JsonElement> PaginarUsuarios(IEnumerable<JsonElement> usuarios, int pagina)
+    {
+        var datos = usuarios.ToList();
+        var ultima = Math.Max(1, (int)Math.Ceiling(datos.Count / (double)TamanoPagina));
+        var indice = Math.Min(pagina, ultima);
+        return new()
+        {
+            Elementos = datos.Skip((indice - 1) * TamanoPagina).Take(TamanoPagina).ToList(),
+            PaginaApi = indice,
+            TamanoPagina = TamanoPagina,
+            TotalRegistros = datos.Count
+        };
     }
 
     [HttpGet("{tipo}/{id:int:min(1)}")]
-    public async Task<IActionResult> Ficha(string tipo, int id, CancellationToken ct)
+    public async Task<IActionResult> Ficha(string tipo, int id, CancellationToken ct, string? volver = null)
     {
         var recurso = Recurso.De(tipo);
         if (recurso is null)
             return NotFound();
         if (!PuedeVer(recurso))
             return Forbid();
+        if (!ModelState.IsValid)
+            throw new ErrorApi(400, "La selección del registro no es válida.");
+
         var registro = await Api.Get<JsonElement>($"{recurso.Ruta}/{id}", ct);
-        return View(new FichaRegistro(recurso, registro, PuedeEditar(recurso)));
+        var listado = Url.Action(nameof(Index), new { tipo }) ?? $"/registros/{tipo}";
+        var retorno = Ruta(listado, ("mostrarInactivos", registro.Inactivo() ? true : (bool?)null));
+        if (Url.IsLocalUrl(volver) && (volver == listado || volver!.StartsWith(listado + "?", StringComparison.Ordinal)))
+            retorno = volver!;
+        return View(new FichaRegistro(recurso, registro, PuedeEditar(recurso), retorno));
     }
 
     // Selecciona los campos del recurso y registra el alta o la edición.
@@ -75,6 +132,9 @@ public sealed class RegistrosController(PitStopApi api, Selectores selectores) :
             return NotFound();
         if (!PuedeEditar(recurso))
             return Forbid();
+        if (!ModelState.IsValid)
+            throw new ErrorApi(400, "La selección del registro no es válida.");
+
         var path = id.HasValue ? $"{recurso.Ruta}/{id}" : recurso.Ruta;
         var ficha = id.HasValue ? await Api.Get<JsonElement>(path, ct) : (JsonElement?)null;
         var campos = await Campos(tipo, id.HasValue, ficha, ct);

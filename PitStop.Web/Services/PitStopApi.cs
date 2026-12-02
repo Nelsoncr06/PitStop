@@ -9,7 +9,8 @@ using PitStop.Web.Models;
 namespace PitStop.Web.Services;
 
 // Envía las solicitudes REST con el token de la sesión web y convierte las respuestas a modelos de MVC.
-public sealed class PitStopApi(HttpClient http, IHttpContextAccessor accessor, SesionesWeb sesiones, TimeProvider reloj)
+public sealed class PitStopApi(HttpClient http, IHttpContextAccessor accessor, SesionesWeb sesiones, TimeProvider reloj,
+    ILogger<PitStopApi> logger)
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -53,9 +54,16 @@ public sealed class PitStopApi(HttpClient http, IHttpContextAccessor accessor, S
     // Verifica la sesión recién emitida antes de usarla en MVC.
     public async Task Comprobar(string token, CancellationToken ct)
     {
-        using var response = await Enviar(HttpMethod.Get, "api/auth/sesion", null, token, ct);
-        if (response.StatusCode != HttpStatusCode.NoContent)
-            throw new ErrorApi(502, "La API devolvió una respuesta inesperada al comprobar la sesión.");
+        try
+        {
+            using var response = await Enviar(HttpMethod.Get, "api/auth/sesion", null, token, ct);
+            if (response.StatusCode != HttpStatusCode.NoContent)
+                throw new ErrorApi(502, "La API devolvió una respuesta inesperada al comprobar la sesión.");
+        }
+        catch (ErrorApi error) when (error.Status is 401 or 403)
+        {
+            throw new ErrorApi(502, "La API no pudo confirmar la sesión recién iniciada. Intenta iniciar sesión de nuevo.");
+        }
     }
 
     public async Task<TokenApi> Renovar(string token, CancellationToken ct)
@@ -73,9 +81,13 @@ public sealed class PitStopApi(HttpClient http, IHttpContextAccessor accessor, S
     public async Task<byte[]> Pdf(int id, CancellationToken ct)
     {
         using var response = await Enviar(HttpMethod.Get, $"api/facturas/{id}/pdf", null, TokenActual(), ct);
-        if (response.Content.Headers.ContentType?.MediaType != "application/pdf")
+        if (!string.Equals(response.Content.Headers.ContentType?.MediaType, "application/pdf", StringComparison.OrdinalIgnoreCase))
             throw new ErrorApi(502, "La API no devolvió un comprobante PDF válido.");
-        return await response.Content.ReadAsByteArrayAsync(ct);
+
+        var bytes = await response.Content.ReadAsByteArrayAsync(ct);
+        if (!bytes.AsSpan().StartsWith("%PDF-"u8))
+            throw new ErrorApi(502, "La API no devolvió un comprobante PDF válido.");
+        return bytes;
     }
 
     private string TokenActual() =>
@@ -112,14 +124,23 @@ public sealed class PitStopApi(HttpClient http, IHttpContextAccessor accessor, S
                 return response;
 
             using (response)
+            {
+                if ((int)response.StatusCode is (>= 300 and < 400) or (>= 500))
+                    logger.LogWarning("La API de PitStop en {Destino} respondió HTTP {Estado} a {Metodo}.",
+                        http.BaseAddress?.Authority, (int)response.StatusCode, method.Method);
                 throw await ErrorApi.Desde(response, ct);
+            }
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
+            logger.LogWarning("Se agotó el tiempo de espera de {Metodo} hacia la API de PitStop en {Destino}.",
+                method.Method, http.BaseAddress?.Authority);
             throw new ErrorApi(504, "La API tardó demasiado en responder. Consulta el estado antes de repetir una operación.");
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException error)
         {
+            logger.LogWarning("Falló la conexión de {Metodo} hacia la API de PitStop en {Destino}. Tipo de error: {Tipo}.",
+                method.Method, http.BaseAddress?.Authority, error.HttpRequestError);
             throw new ErrorApi(503, "La API de PitStop no está disponible en este momento. Consulta el estado antes de repetir una operación.");
         }
     }
@@ -184,6 +205,8 @@ public sealed class ErrorApi(int status, string mensaje, Dictionary<string, stri
             404 => "El registro solicitado no está disponible.",
             409 => "El estado actual del registro impide realizar la operación.",
             429 => "Se alcanzó el límite de solicitudes. Intenta de nuevo más tarde.",
+            503 => "La API de PitStop está temporalmente fuera de servicio. Consulta el estado antes de repetir una operación.",
+            504 => "La API tardó demasiado en responder. Consulta el estado antes de repetir una operación.",
             _ => "La API no pudo completar la solicitud. Consulta el estado antes de repetir una operación."
         };
 

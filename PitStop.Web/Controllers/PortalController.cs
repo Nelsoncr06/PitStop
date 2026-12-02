@@ -14,6 +14,9 @@ public sealed class PortalController(PitStopApi api) : Controller
     [HttpGet("")]
     public async Task<IActionResult> Index(int? vehiculoId, int historial = 1, int facturas = 1, CancellationToken ct = default)
     {
+        if (!ModelState.IsValid || vehiculoId is <= 0)
+            throw new ErrorApi(400, "Selecciona un vehículo y una página válidos.");
+
         var vehiculos = await api.Paginas<Vehiculo>(p => Ruta("api/vehiculos", ("pagina", p), ("tamanoPagina", 100)), ct);
         var seleccion = vehiculoId.HasValue ? vehiculos.FirstOrDefault(v => v.Id == vehiculoId) :
             vehiculos.FirstOrDefault(v => v.Activo) ?? vehiculos.FirstOrDefault();
@@ -72,6 +75,9 @@ public sealed class PortalController(PitStopApi api) : Controller
     [HttpGet("progreso"), SinRenovacion]
     public async Task<IActionResult> Progreso(int vehiculoId, CancellationToken ct)
     {
+        if (!ModelState.IsValid || vehiculoId <= 0)
+            return BadRequest();
+
         var vehiculo = await api.Get<Vehiculo>($"api/vehiculos/{vehiculoId}", ct);
         for (var p = 1; ; p++)
         {

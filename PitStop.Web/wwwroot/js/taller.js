@@ -48,31 +48,6 @@ clave?.addEventListener("click", () => {
     clave.firstElementChild.className = mostrar ? "bi bi-eye-slash" : "bi bi-eye";
 });
 
-// Evita dos envíos desde el mismo formulario mientras llega la respuesta.
-for (const form of document.querySelectorAll("form[method=post]")) {
-    form.addEventListener("submit", event => {
-        if (form.dataset.enviado || (form.dataset.confirmar && !window.confirm(form.dataset.confirmar))) {
-            event.preventDefault();
-            return;
-        }
-        form.dataset.enviado = "1";
-        form.setAttribute("aria-busy", "true");
-        form.querySelectorAll("button:not([type=button]), input[type=submit]").forEach(b => {
-            b.disabled = true;
-        });
-    });
-}
-// El navegador puede restaurar el formulario al volver con el botón Atrás.
-window.addEventListener("pageshow", () => {
-    for (const form of document.querySelectorAll("form[data-enviado]")) {
-        delete form.dataset.enviado;
-        form.removeAttribute("aria-busy");
-        form.querySelectorAll("button:disabled, input[type=submit]:disabled").forEach(b => {
-            b.disabled = false;
-        });
-    }
-});
-
 // Conserva la opción elegida al filtrar una lista larga.
 for (const input of document.querySelectorAll("[data-buscar-opcion]")) {
     const select = document.getElementById(input.dataset.buscarOpcion);
@@ -132,59 +107,6 @@ if (tipo && servicio) {
     };
     tipo.addEventListener("change", ajustar);
     ajustar();
-}
-
-// El sondeo es una lectura sin renovación. Los eventos humanos de edición registran actividad por separado.
-const progreso = document.querySelector("[data-progreso]");
-if (progreso) {
-    const aviso = document.querySelector("[data-estado-sondeo]");
-    const hora = document.querySelector("[data-hora-consulta]");
-    const reloj = new Intl.DateTimeFormat("es-CR", {timeZone: "America/Costa_Rica", hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
-    let pendiente = false;
-    let anterior = progreso.innerHTML.trim();
-    const actualizar = async () => {
-        if (document.hidden || pendiente) return;
-        pendiente = true;
-        try {
-            const respuesta = await fetch(progreso.dataset.progreso, { credentials: "same-origin", cache: "no-store", redirect: "error" });
-            if (respuesta.status === 401) {
-                clearInterval(timer);
-                window.location.replace("/cuenta/entrar?vencida=true");
-                return;
-            }
-            if (respuesta.status === 403) {
-                clearInterval(timer);
-                progreso.replaceChildren();
-                aviso.replaceChildren("Tu sesión ya no está disponible. ");
-                const link = document.createElement("a");
-                link.href = "/cuenta/entrar";
-                link.textContent = "Iniciar sesión";
-                aviso.append(link);
-                return;
-            }
-            if (respuesta.status === 404) {
-                clearInterval(timer);
-                progreso.replaceChildren();
-                aviso.textContent = "El vehículo ya no está disponible en tu portal.";
-                return;
-            }
-            if (!respuesta.ok) throw new Error();
-            const html = (await respuesta.text()).trim();
-            if (html !== anterior) {
-                const nuevo = new DOMParser().parseFromString(html, "text/html");
-                progreso.replaceChildren(...nuevo.body.childNodes);
-                anterior = html;
-            }
-            aviso.textContent = "";
-            hora.textContent = reloj.format(new Date());
-        } catch {
-            aviso.textContent = "No se pudo actualizar el estado. Se volverá a consultar.";
-        } finally {
-            pendiente = false;
-        }
-    };
-    const timer = setInterval(actualizar, 5000);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) actualizar(); });
 }
 
 // Las ediciones y la navegación por teclado notifican actividad con el token antifalsificación.

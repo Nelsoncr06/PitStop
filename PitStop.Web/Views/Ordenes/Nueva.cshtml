@@ -49,7 +49,10 @@
             <input asp-for="Formulario.ClienteId" type="hidden" />
             <input asp-for="Formulario.VehiculoId" type="hidden" />
             <input type="hidden" name="buscar" value="@Model.Buscar" />
-            <div asp-validation-summary="All" class="errores" role="alert"></div>
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div asp-validation-summary="All" class="errores" role="alert"></div>
+            }
             <div class="campos-grid">
                 <div class="campo">
                     <label asp-for="Formulario.KmIngreso">Kilometraje de ingreso</label>

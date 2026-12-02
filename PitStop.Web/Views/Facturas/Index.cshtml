@@ -36,6 +36,13 @@
             <a class="enlace" href="/facturas">Limpiar</a>
         }
     </form>
-    <partial name="_TablaFacturas" model="Model.Elementos" />
-    <partial name="_Paginacion" model="new Paginacion(Model.PaginaActual, Model.Ultima, Model.TotalRegistros)" />
+    @if (ViewData.ModelState.IsValid)
+    {
+        <partial name="_TablaFacturas" model="Model.Elementos" />
+        <partial name="_Paginacion" model="new Paginacion(Model.PaginaActual, Model.Ultima, Model.TotalRegistros)" />
+    }
+    else
+    {
+        <div asp-validation-summary="All" class="errores" role="alert"></div>
+    }
 </section>

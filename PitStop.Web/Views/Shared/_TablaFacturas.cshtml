@@ -25,7 +25,7 @@ else
                         <td>@Formato.FechaHora(f.FechaEmision)</td>
                         <td><partial name="_Estado" model="f.Estado" /></td>
                         <td>@Formato.Dinero(f.Total)</td>
-                        <td><a href="/facturas/@f.Id/pdf" aria-label="Descargar PDF de @f.Numero"><i aria-hidden="true" class="bi bi-download"></i> PDF</a></td>
+                        <td><a href="/facturas/@f.Id/pdf" data-descargar-pdf aria-label="Descargar PDF de @f.Numero"><i aria-hidden="true" class="bi bi-download"></i> PDF</a></td>
                     </tr>
                 }
             </tbody>

@@ -55,6 +55,12 @@ public sealed class Editor(string titulo, string volver, string boton, List<Camp
                 continue;
             }
 
+            if (campo.Tipo == "select" && campo.Opciones?.Any(o => o.Valor == valor) != true)
+            {
+                errores.AddModelError(campo.Clave, "Selecciona una opción válida.");
+                continue;
+            }
+
             if (campo.Id || campo.Tipo == "entero")
             {
                 if (int.TryParse(valor, NumberStyles.Integer, CultureInfo.InvariantCulture, out var numero) &&
@@ -71,8 +77,6 @@ public sealed class Editor(string titulo, string volver, string boton, List<Camp
                 else
                     errores.AddModelError(campo.Clave, "Escribe un importe con hasta dos decimales.");
             }
-            else if (campo.Tipo == "select" && campo.Opciones?.All(o => o.Valor != valor) == true)
-                errores.AddModelError(campo.Clave, "Selecciona una opción válida.");
             else if (campo.Tipo == "email" && !new EmailAddressAttribute().IsValid(valor))
                 errores.AddModelError(campo.Clave, "Escribe un correo válido.");
             else

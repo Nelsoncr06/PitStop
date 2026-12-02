@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = Model.Codigo switch
     {
+        400 => "Revisa la solicitud",
         403 => "Acceso restringido",
         404 => "Registro no disponible",
         _ => "No se completó la solicitud"

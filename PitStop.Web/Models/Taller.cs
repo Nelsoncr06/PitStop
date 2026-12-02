@@ -207,4 +207,4 @@ public sealed record VehiculoConHistorial(int Id, string Placa);
 public sealed record Historial(Vehiculo? Vehiculo, Pagina<Orden> Ordenes);
 
 // Indica a la vista compartida qué página e identificador de consulta debe enlazar.
-public sealed record Paginacion(int Actual, int Ultima, int Total, string Parametro = "pagina");
+public sealed record Paginacion(int Actual, int Ultima, int Total, string Parametro = "pagina", string? Ancla = null);

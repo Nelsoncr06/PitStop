@@ -4,7 +4,10 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Core.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Caching.Memory;
 using PitStop.Web.Models;
@@ -135,8 +138,8 @@ public sealed class ActividadSesion(SesionesWeb sesiones, PitStopApi api) : IAsy
     }
 }
 
-// Traduce los errores de la API a una vista, una redirección o un estado HTTP para el sondeo.
-public sealed class ErroresMvc(SesionesWeb sesiones) : IAsyncExceptionFilter
+// Traduce los errores de la API y de los formularios a respuestas que puede mostrar la web.
+public sealed class ErroresMvc(SesionesWeb sesiones) : IAsyncExceptionFilter, IAlwaysRunResultFilter
 {
     public async Task OnExceptionAsync(ExceptionContext context)
     {
@@ -145,9 +148,7 @@ public sealed class ErroresMvc(SesionesWeb sesiones) : IAsyncExceptionFilter
 
         var http = context.HttpContext;
         context.ExceptionHandled = true;
-        var automatico = http.Request.Path == "/portal/progreso" ||
-            http.Request.Path == "/cuenta/actividad" ||
-            http.Request.Path == "/registros/opciones";
+        var automatico = EsConsultaAutomatica(http);
 
         if (error.Status == 401)
         {
@@ -165,16 +166,29 @@ public sealed class ErroresMvc(SesionesWeb sesiones) : IAsyncExceptionFilter
         }
         else
         {
-            context.Result = new ViewResult
-            {
-                ViewName = "Aviso",
-                StatusCode = error.Status,
-                ViewData = new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary<Aviso>(
-                    new Microsoft.AspNetCore.Mvc.ModelBinding.EmptyModelMetadataProvider(), context.ModelState)
-                {
-                    Model = new Aviso(error.Status, error.Message)
-                }
-            };
+            context.Result = MostrarAviso(context.ModelState, new Aviso(error.Status, error.Message));
         }
     }
+
+    public void OnResultExecuting(ResultExecutingContext context)
+    {
+        if (context.Result is IAntiforgeryValidationFailedResult && !EsConsultaAutomatica(context.HttpContext))
+            context.Result = MostrarAviso(context.ModelState, new Aviso(400,
+                "El formulario perdió vigencia o no se pudo comprobar. Abre la pantalla de nuevo e intenta otra vez."));
+    }
+
+    public void OnResultExecuted(ResultExecutedContext context) { }
+
+    private static bool EsConsultaAutomatica(HttpContext http) => http.Request.Path == "/portal/progreso" ||
+        http.Request.Path == "/cuenta/actividad" || http.Request.Path == "/registros/opciones";
+
+    private static ViewResult MostrarAviso(ModelStateDictionary modelState, Aviso aviso) => new()
+    {
+        ViewName = "Aviso",
+        StatusCode = aviso.Codigo,
+        ViewData = new ViewDataDictionary<Aviso>(new EmptyModelMetadataProvider(), modelState)
+        {
+            Model = aviso
+        }
+    };
 }

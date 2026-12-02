@@ -18,7 +18,10 @@
     {
         <input type="hidden" name="version" value="@Model.Version" />
     }
-    <div asp-validation-summary="ModelOnly" class="errores" role="alert"></div>
+    @if (ViewData.ModelState.TryGetValue("", out var general) && general.Errors.Count > 0)
+    {
+        <div asp-validation-summary="ModelOnly" class="errores" role="alert"></div>
+    }
     <div class="campos-grid">
         @foreach (var campo in Model.Campos)
         {
